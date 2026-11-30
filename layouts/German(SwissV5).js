@@ -41,6 +41,9 @@ function keyupFirst(event) {
 function keyboardElement(ltr) {
     if (ltr.match(/[ÄÖÜ]/)) {
         this.chr = ltr.toUpperCase();
+    } else if (ltr.match(/[ÉÈÀ]/)) {
+        // Shift+ö, ü and ä give é, è and à, so the capitals are typed on the plain vowel key.
+        this.chr = ltr.normalize('NFD')[0].toLowerCase();
     } else {
         this.chr = ltr.toLowerCase();
     }
@@ -49,10 +52,10 @@ function keyboardElement(ltr) {
     this.pow = false;
     this.umlaut = false;
     if (isLetter(ltr)) { // Set specified shift key for right or left.
-        if (ltr.match(/[°+"*ç%QWEÊRTAÂSDFG>YXCVB]/)) {
+        if (ltr.match(/[°+"*ç%QWEÊÉÈRTAÂÁÀSDFG>YXCVB]/)) {
             this.shiftright = true;
         // Phpcs:ignore
-        } else if (ltr.match(/[&/()=?`è!£éà£;:_ZUIOÔPÜ*HJKLÖNM;:_]/)) {
+        } else if (ltr.match(/[&/()=?`è!£éà£;:_ZUÛÚÙIÎÍÌOÔÓÒPÜ*HJKLÖNM;:_]/)) {
             this.shiftleft = true;
         }
     }
@@ -80,13 +83,18 @@ function keyboardElement(ltr) {
         this.shiftleft = true;
         this.pow = true;
     }
-    if (ltr === 'ó' || ltr === 'á') {
+    // Dead keys: AltGr+' gives ´, Shift+^ gives ` and AltGr+^ gives ~.
+    if (ltr.match(/[áíóúÁÉÍÓÚ]/)) {
         this.alt = true;
         this.accent = true;
     }
+    if (ltr.match(/[òùìÀÈÌÒÙ]/)) {
+        this.shiftleft = true;
+        this.pow = true;
+    }
     if (ltr === 'ñ' || ltr === 'ã') {
         this.alt = true;
-        this.tilde = true;
+        this.pow = true;
     }
     this.turnOn = function() {
         if (isLetter(this.chr)) {
@@ -110,13 +118,10 @@ function keyboardElement(ltr) {
             document.getElementById('jkeyaltgr').className = "next2";
         }
         if (this.accent) {
-            document.getElementById('jkeyù').className = "next4";
+            document.getElementById('jkeyapostrophe').className = "next4";
         }
         if (this.pow) {
             document.getElementById('jkeypow').className = "next4";
-        }
-        if (this.tilde) {
-            document.getElementById('jkeyequal').className = "next4";
         }
         if (this.umlaut) {
             document.getElementById('jkeyumlaut').className = "next4";
@@ -147,13 +152,10 @@ function keyboardElement(ltr) {
             document.getElementById('jkeyaltgr').className = "normal";
         }
         if (this.accent) {
-            document.getElementById('jkeyù').className = "normal";
+            document.getElementById('jkeyapostrophe').className = "normal";
         }
         if (this.pow) {
             document.getElementById('jkeypow').className = "normal";
-        }
-        if (this.tilde) {
-            document.getElementById('jkeyequal').className = "normal";
         }
         if (this.umlaut) {
             document.getElementById('jkeyumlaut').className = "normal";
@@ -170,16 +172,16 @@ function thenFinger(tCrka) {
     if (tCrka === ' ') {
         return 5; // Highlight the spacebar.
     // phpcs:ignore
-    } else if (tCrka.match(/[\n§°1+¦qaâãy<>0=pöé.:'?´üè\[äà{\-_^`~¨!\]$£}\\]/i)) {
+    } else if (tCrka.match(/[\n§°1+¦qaâãáy<>0=pöé.:'?´üè\[äà{\-_^`~¨!\]$£}\\]/i)) {
         return 4; // Highlight the correct key above in red.
     // phpcs:ignore
-    } else if (tCrka.match(/[2"@wsx9)oôöl.:]/i)) {
+    } else if (tCrka.match(/[2"@wsx9)oôóòl.:]/i)) {
         return 3; // Highlight the correct key above in green.
     // phpcs:ignore
-    } else if (tCrka.match(/[3*#eëê€dc8(¢iïîk,;]/i)) {
+    } else if (tCrka.match(/[3*#eëê€dc8(¢iïîíìk,;]/i)) {
         return 2; // Highlight the correct key above in yellow.
     // phpcs:ignore
-    } else if (tCrka.match(/[4çrfv5%tgb6&¬zhn7|uûjm/]/i)) {
+    } else if (tCrka.match(/[4çrfv5%tgb6&¬zhn7|uûúùjm/]/i)) {
         return 1; // Highlight the correct key above in blue.
     } else {
         return 6; // Do not change any highlight.
@@ -224,11 +226,11 @@ function getKeyID(tCrka) {
         return "jkeypow";
     } else if (tCrka.match(/[€ëËê]/)) {
         return "jkeye";
-    } else if (tCrka.match(/[uûÜ]/)) {
+    } else if (tCrka.match(/[uûúùÜ]/)) {
         return "jkeyu";
-    } else if (tCrka === 'i' || tCrka === 'î' || tCrka === 'í' || tCrka === 'ï') {
+    } else if (tCrka.match(/[iîíìï]/)) {
         return "jkeyi";
-    } else if (tCrka.match(/[oôÖó]/)) {
+    } else if (tCrka.match(/[oôÖóò]/)) {
         return "jkeyo";
     } else if (tCrka === 'ü' || tCrka === 'è' || tCrka === '[') {
         return "jkeyü";
@@ -236,7 +238,7 @@ function getKeyID(tCrka) {
         return "jkeyumlaut";
     } else if (tCrka === 'ö' || tCrka === 'é') {
         return "jkeyö";
-    } else if (tCrka.match(/[Äâã]/)) {
+    } else if (tCrka.match(/[Äâãá]/)) {
         return "jkeya";
     } else if (tCrka.match(/[äà{]/)) {
         return "jkeyumlauta";
@@ -248,8 +250,6 @@ function getKeyID(tCrka) {
         return "jkeyperiod";
     } else if (tCrka === '-' || tCrka === '_') {
         return "jkeyminus";
-    } else if (tCrka === '=' || tCrka === '+' || tCrka === '~') {
-        return "jkeyequal";
     } else if (tCrka === '<' || tCrka === '>' || tCrka === '\\') {
         return "jkeyckck";
     } else if (tCrka === 'ñ') {

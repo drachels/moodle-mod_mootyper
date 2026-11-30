@@ -90,13 +90,14 @@ function mootyper_supports($feature) {
 }
 
 /**
- * Return a stored colour only when it is a CSS hexadecimal colour.
+ * Return a stored colour only when it is a CSS hexadecimal colour or keyword.
  *
  * @param string $color Stored colour value.
  * @return string Safe colour value or an empty string.
  */
 function mootyper_clean_color(string $color): string {
-    return preg_match('/\A#[0-9a-fA-F]{3,8}\z/D', $color) === 1 ? $color : '';
+    return preg_match('/\A(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|[a-zA-Z]+)\z/D', $color) === 1
+        ? $color : '';
 }
 
 /**

@@ -113,7 +113,7 @@ function keyboardElement(ltr) {
             document.getElementById('jkeyaltgr').className = "next2";
         }
         if (this.accent) {
-            document.getElementById('jkeyrighttick').className = "next4";
+            document.getElementById(getKeyID('´')).className = "next4";
         }
     };
     this.turnOff = function() {
@@ -160,7 +160,7 @@ function keyboardElement(ltr) {
             document.getElementById('jkeyaltgr').className = "normal";
         }
         if (this.accent) {
-            document.getElementById('jkeyrighttick').className = "normal";
+            document.getElementById(getKeyID('´')).className = "normal";
         }
     };
 }
@@ -254,9 +254,9 @@ function getKeyID(tCrka) {
         return "jkey9";
     } else if (tCrka === '=') {
         return "jkey0";
-    } else if (tCrka === '`' || tCrka === '^' || tCrka === '[') {
+    } else if (tCrka === '`' || tCrka === '^' || tCrka === '[' || tCrka === '´' || tCrka === '¨') {
         return "jkeylefttick";
-    } else if (tCrka === '´' || tCrka === '¨' || tCrka === '{') {
+    } else if (tCrka === '{') {
         return "jkeyrighttick";
     } else if (tCrka === 'ç' || tCrka === '}') {
         return "jkeyç";

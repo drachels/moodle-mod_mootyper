@@ -43,7 +43,7 @@ function keyboardElement(ltr) {
     this.shiftleft = false;
 
     // Phpcs:ignore
-    if (ltr.match(/[~!@#$%^&*()_+»«|ژفگخجۆلا:"<>؟]/i)) {
+    if (ltr.match(/[~!@#$%^&*()_—+»«|ژفگخجۆلا:"<>‹›؟]/i)) {
         this.shift = true;
     } else {
         this.shift = false;
@@ -124,13 +124,13 @@ function thenFinger(tCrka) {
     if (tCrka === ' ') {
         return 5; // Highlight the spacebar.
     // phpcs:ignore
-    } else if (tCrka.match(/[`~1!چھز0پ؛:ئ؟\-_\]»«'"=+[«\\|(]/i)) {
+    } else if (tCrka.match(/[`~1!چھز0پ؛:ئ؟\-_—\]»«'"=+[«\\|(]/i)) {
         return 4; // Highlight the correct key above in red.
     // phpcs:ignore
-    } else if (tCrka.match(/[2@ۋسش9)ول.<]/i)) {
+    } else if (tCrka.match(/[2@ۋسش9)ول.<‹]/i)) {
         return 3; // Highlight the correct key above in green.
     // phpcs:ignore
-    } else if (tCrka.match(/[3#ېدژغ8*ڭكۆ،>]/i)) {
+    } else if (tCrka.match(/[3#ېدژغ8*ڭكۆ،>›]/i)) {
         return 2; // Highlight the correct key above in yellow.
     // phpcs:ignore
     } else if (tCrka.match(/[4$رافۈ5%تەگب6^يىخن7&ۇقجم]/i)) {
@@ -172,7 +172,7 @@ function getKeyID(tCrka) {
         return "jkey9";
     } else if (tCrka === '(') {
         return "jkey0";
-    } else if (tCrka === '-' || tCrka === '_') {
+    } else if (tCrka === '-' || tCrka === '_' || tCrka === '—') {
         return "jkey-";
     } else if (tCrka === '=' || tCrka === '+') {
         return "jkey=";
@@ -200,9 +200,9 @@ function getKeyID(tCrka) {
         return "jkey؛";
     } else if (tCrka === '"') {
         return "jkey'";
-    } else if (tCrka === '>') {
+    } else if (tCrka === '>' || tCrka === '›') {
         return "jkey،";
-    } else if (tCrka === '<') {
+    } else if (tCrka === '<' || tCrka === '‹') {
         return "jkey.";
     } else if (tCrka === '؟') {
         return "jkeyئ";

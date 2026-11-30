@@ -15,14 +15,14 @@ Feature: Teacher can import keyboard layouts into mootyper
       | user | course | role |
       | teacher1 | C1 | editingteacher |
     And I log in as "teacher1"
-    And I follow "Course 1"
-    And I turn editing mode on
+    And I am on "Course 1" course homepage with editing mode on
 
   Scenario: A teacher creates a mootyper activity
     # Teacher 1 adds mootyper activity.
-    Given I add a "mootyper" to section "1" and I fill the form with:
+    Given I add a "mootyper" activity to course "Course 1" section "1" and I fill the form with:
       | Name | mootyper name |
       | Description | A mootyper for testing |
-    And I follow "mootyper name"
-    And I should see "Setup"
-    Then I log out
+    And I am on the "mootyper name" "mootyper activity" page
+    Then I should see "Mode = "
+    And I should see "Lesson name = "
+    And I log out

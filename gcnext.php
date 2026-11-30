@@ -153,29 +153,20 @@ if (!empty($mootyper->timelimit)) {
 }
 
 // Calculate the stored grade from server-recorded attempt counters.
-if (($mootyper->requiredgoal == 0) && ($mootyper->requiredwpm > 0)) {
-    $record->grade = min($mootyper->scale, $mootyper->scale * ($record->wpm / $mootyper->requiredwpm));
-} else if (($mootyper->requiredgoal > 0) && ($mootyper->requiredwpm > 0)) {
-    // Results for both goal and wpm.
-    $halfscale = $mootyper->scale / 2;
-    $record->grade = min(100, ($halfscale * ($record->precisionfield / 100))
-                     + min($halfscale, ($halfscale * ($record->wpm / $mootyper->requiredwpm))));
-} else if (($mootyper->requiredgoal > 0) && ($mootyper->requiredwpm == 0)) {
-    // Results for goal only.
-    $record->grade = min(100, $mootyper->scale * ($record->precisionfield / 100));
-} else if (($mootyper->requiredgoal == 0) && ($mootyper->requiredwpm == 0)) {
-    // Results for no goal and no wpm.
-    $record->grade = null;
-}
+$record->grade = results::calculate_grade($mootyper, $record->precisionfield, $record->wpm);
 // 20230103 Set decimal to two places. 20240902 change from number_format to sprintf due to deprecation.
 $record->grade = sprintf('%0.2f', $record->grade);
+$resultpercentage = $record->grade;
+if (!$mootyper->assessed && $mootyper->grade_mootyper > 0) {
+    $resultpercentage = sprintf('%0.2f', $record->grade * 100 / $mootyper->grade_mootyper);
+}
 // 20230103 Add goal and wpm info to the mistake details.
 $record->mistakedetails .= get_string(
     'reqgoalwpm',
     'mootyper',
     ['goal' => $mootyper->requiredgoal,
                            'wpm' => $mootyper->requiredwpm,
-    'currentresult' => $record->grade,
+    'currentresult' => $resultpercentage,
     ]
 );
 

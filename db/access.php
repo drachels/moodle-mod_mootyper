@@ -85,6 +85,16 @@ $capabilities = [
         ],
     ],
 
+    // 20261129 Draft exercise text with the site's AI provider.
+    'mod/mootyper:aigenerate' => [
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_MODULE,
+        'archetypes' => [
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+
     'mod/mootyper:view' => [
         'captype' => 'read',
         'contextlevel' => CONTEXT_MODULE,

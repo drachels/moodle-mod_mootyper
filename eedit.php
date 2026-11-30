@@ -283,13 +283,13 @@ echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
 echo '<label>' . get_string('lsnname', 'mootyper')
     . ' = <input type="text" name="lesson_name" value="'
     . str_replace('\n', "&#10;", s($lessonname->lessonname))
-    . '"</label><br />';
+    . '"></label><br />';
 
 // 20210327 Add a text area for editing the name of the exercise.
 echo '<label>' . get_string('exercise_name', 'mootyper')
     . ' = <input type="text" name="exercise_name" value="'
     . str_replace('\n', "&#10;", s($exercisetoedit->exercisename))
-    . '"</label><br />';
+    . '"></label><br />';
 
 // Get our alignment strings and add a selector for text alignment.
 $aligns = [
@@ -327,6 +327,7 @@ echo '<span id="text_holder_span" class=""></span><br>'
     . $align . '">'
     . str_replace('\n', "&#10;", s($exercisetoedit->texttotype))
     . '</textarea>';
+echo \mod_mootyper\local\ai_exercise::render_controls($context);
 // Keep texttotype as plain text (no Tiny editor) so typed characters such as
 // <, >, and explicit line breaks are preserved exactly as authored.
 

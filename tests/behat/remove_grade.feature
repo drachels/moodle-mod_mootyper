@@ -69,3 +69,28 @@ Feature: Teacher can remove mootyper grades
     And I seed a completed mootyper grade for user "student2"
     When I request deletion of the older seeded mootyper grade in view-all mode
     Then the seeded peer mootyper grade should still exist
+
+  Scenario Outline: Student can delete their own grade only in Practice mode
+    Given the following "users" exist:
+      | username | firstname | lastname | email |
+      | student1 | Student | 1 | student1@example.com |
+    And the following "course enrolments" exist:
+      | user | course | role |
+      | student1 | C1 | student |
+    And I add a "mootyper" activity to course "Course 1" section "1" and I fill the form with:
+      | Name | mootyper mode test |
+      | Description | Mode regression test |
+    And I am on the "mootyper mode test" "mootyper activity" page
+    And the current mootyper is in "<mode>" mode
+    And I log out
+    And I log in as "student1"
+    And I am on the "mootyper mode test" "mootyper activity" page
+    And I seed a completed mootyper grade for user "student1"
+    When I request deletion of the seeded mootyper grade with a practice mode URL
+    Then the seeded mootyper grade should <result>
+
+    Examples:
+      | mode     | result      |
+      | Lesson   | still exist |
+      | Exam     | still exist |
+      | Practice | be deleted  |

@@ -54,6 +54,39 @@ if ($kb) {
         throw new moodle_exception('invaliddata', 'error', '', null);
     }
 
+    // 20261130 Refuse to delete a layout that activities still use, and list them so they can be switched.
+    $usage = keyboards::get_layout_usage((int)$kbrecord->id);
+    if ($usage) {
+        $PAGE->set_url('/mod/mootyper/klrem.php', ['id' => $id, 'kb' => $kb]);
+        $PAGE->set_title(get_string('loheading', 'mootyper'));
+        $PAGE->set_heading($course->fullname);
+        $items = [];
+        foreach ($usage as $activity) {
+            $label = get_string('layoutinuseactivity', 'mootyper', (object)[
+                'course' => format_string($activity->coursename),
+                'activity' => format_string($activity->name),
+            ]);
+            if ($activity->cmid) {
+                $editurl = new moodle_url('/course/modedit.php', ['update' => $activity->cmid, 'return' => 1]);
+                $items[] = html_writer::link($editurl, $label);
+            } else {
+                $items[] = $label;
+            }
+        }
+        echo $OUTPUT->header();
+        echo $OUTPUT->heading(get_string('loheading', 'mootyper'));
+        echo $OUTPUT->notification(get_string('layoutinuse', 'mootyper', (object)[
+            'layout' => s($kbrecord->name),
+            'count' => count($usage),
+        ]), \core\output\notification::NOTIFY_ERROR);
+        echo html_writer::alist($items);
+        echo html_writer::tag('p', get_string('layoutinusehelp', 'mootyper'));
+        $anchorid = 'layout-' . preg_replace('/[^a-zA-Z0-9_-]/', '', $kbrecord->name);
+        echo $OUTPUT->continue_button(new moodle_url('/mod/mootyper/layouts.php', ['id' => $id], $anchorid));
+        echo $OUTPUT->footer();
+        exit;
+    }
+
     // 20260411 Use plugin dirroot so deletion path is independent of runtime cwd.
     $pathtodir = $CFG->dirroot . '/mod/mootyper';
     // 20220126 Create an absolute pointer to the php and js files that are to be deleted.

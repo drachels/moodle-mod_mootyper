@@ -37,22 +37,30 @@ function keyupFirst(event) {
  * @param {string} ltr The current letter.
  */
 function keyboardElement(ltr) {
-    if ((ltr !== 'Ł') && (ltr !== 'Đ')) {
-        this.chr = ltr.toLowerCase();
-    } else {
-        this.chr = ltr.toUpperCase();
+    // Keep the dedicated lowercase keys; only decompose letters that need a dead key.
+    let accentkey;
+    if (/[ÁÉÍÓÚÝó]/.test(ltr)) {
+        accentkey = 'jkeyaccent';
+    } else if (/[ČĎĚŇŘŠŤŽďňť]/.test(ltr)) {
+        accentkey = 'jkeyaccent';
+        this.shiftleft = true;
+    } else if (ltr === 'Ů') {
+        accentkey = 'jkeyscolon';
+        this.shiftright = true;
     }
+    const key = accentkey ? ltr.normalize('NFD')[0] : ltr;
+    this.chr = key === 'Ł' || key === 'Đ' ? key : key.toLowerCase();
     this.alt = false;
-    if (isLetter(ltr)) { // Set specified shift key for right or left.
+    if (isLetter(key)) { // Set specified shift key for right or left.
         // phpcs:ignore
-        if (ltr.match(/[°12345QWERTASDFGYXCVB]/)) {
+        if (key.match(/[°12345QWERTASDFGYXCVB]/)) {
             this.shiftright = true;
         // Phpcs:ignore
-        } else if (ltr.match(/[67890%ˇZUIOP/('HJKL"!NM?:_]/)) {
+        } else if (key.match(/[67890%ˇZUIOP/('HJKL"!NM?:_]/)) {
             this.shiftleft = true;
         }
     }
-    if (ltr.match(/[~^˘˛`˙˝¨¸\\|€÷×đĐ\[\]łŁ$ß#&@{}<>*]/)) {
+    if (ltr.match(/[~^˘˛`˙˝¸\\|€÷×đĐ\[\]łŁ$ß#&@{}<>*]/)) {
         this.alt = true;
     }
     this.turnOn = function() {
@@ -60,6 +68,9 @@ function keyboardElement(ltr) {
             document.getElementById(getKeyID(this.chr)).className = "nextSpace";
         } else {
             document.getElementById(getKeyID(this.chr)).className = "next" + thenFinger(this.chr.toLowerCase());
+        }
+        if (accentkey) {
+            document.getElementById(accentkey).className = "next4";
         }
         if (this.shiftleft) {
             document.getElementById('jkeyshiftl').className = "next4";
@@ -77,6 +88,9 @@ function keyboardElement(ltr) {
             document.getElementById(getKeyID(this.chr)).className = "finger" + thenFinger(this.chr.toLowerCase());
         } else {
             document.getElementById(getKeyID(this.chr)).className = "normal";
+        }
+        if (accentkey) {
+            document.getElementById(accentkey).className = "normal";
         }
         if (this.shiftleft) {
             document.getElementById('jkeyshiftl').className = "normal";
@@ -129,13 +143,13 @@ function getKeyID(tCrka) {
         return "jkeyscolon";
     } else if (tCrka === '1' || tCrka === '+' || tCrka === '~') {
         return "jkey1";
-    } else if (tCrka === '2' || tCrka === 'ě' || tCrka === 'ˇ') {
+    } else if (tCrka === '2' || tCrka === 'ě') {
         return "jkey2";
     } else if (tCrka === '3' || tCrka === 'š' || tCrka === '^') {
         return "jkey3";
     } else if (tCrka === '4' || tCrka === 'č' || tCrka === '˘') {
         return "jkey4";
-    } else if (tCrka === '5' || tCrka === 'ř' || tCrka === '°') {
+    } else if (tCrka === '5' || tCrka === 'ř') {
         return "jkey5";
     } else if (tCrka === '6' || tCrka === 'ž' || tCrka === '˛') {
         return "jkey6";
@@ -147,7 +161,7 @@ function getKeyID(tCrka) {
         return "jkey9";
     } else if (tCrka === '0' || tCrka === 'é' || tCrka === '˝') {
         return "jkey0";
-    } else if (tCrka === '%' || tCrka === '=' || tCrka === '¨') {
+    } else if (tCrka === '%' || tCrka === '=') {
         return "jkeyequal";
     } else if (tCrka === 'ˇ' || tCrka === '´') {
         return "jkeyaccent";

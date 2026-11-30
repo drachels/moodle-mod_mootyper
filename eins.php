@@ -315,6 +315,7 @@ if ($lessonpo == -1) {
 // Add a text area for adding the text of the exercise.
 echo '<br><span id="text_holder_span" class=""></span><br>' . get_string('fexercise', 'mootyper') . ':<br>'
     . '<textarea rows="4" cols="60" name="texttotype" id="texttotype" style="text-align:' . $align . '"></textarea>';
+echo \mod_mootyper\local\ai_exercise::render_controls($context);
 
 // Add a confirm and cancel button.
 echo '<br><br><input class="btn btn-primary" style="border-radius: 8px"

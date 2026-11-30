@@ -1,4 +1,5 @@
 /* exported focusSet, inittexttoenter */
+/* global handleLayoutComposition */
 
 var startTime,
     endTime,
@@ -34,7 +35,44 @@ var startTime,
     endSaveUrl = '',
     lastKeyChar = null,
     lastKeyTimeMs = 0,
-    suppressPhantomUntilMs = 0;
+    suppressPhantomUntilMs = 0,
+    compositionStartPos = 0,
+    lastCompositionCommit = '',
+    lastCompositionCommitMs = 0;
+
+/**
+ * Remember the cursor position when an IME or dead-key composition starts.
+ * @param {CompositionEvent} event Composition start event.
+ */
+function compositionStarted(event) {
+    compositionStartPos = (typeof currentPos === 'number') ? currentPos : 0;
+    if (event.target.id === 'tb1' && typeof handleLayoutComposition === 'function') {
+        handleLayoutComposition(event);
+    }
+}
+
+/**
+ * Check whether two characters are the same letter differing only by accents (for example e and ê).
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+function isAccentVariant(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== 1 || b.length !== 1 ||
+            typeof a.normalize !== 'function') {
+        return false;
+    }
+    var la = a.toLowerCase();
+    var lb = b.toLowerCase();
+    if (la === lb) {
+        return false;
+    }
+    var strip = function(s) {
+        return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    };
+    return strip(la) === strip(lb);
+}
 
 /**
  * Detect keyboard auto-repeat so held keys do not inflate progress/hits.
@@ -245,6 +283,7 @@ function doTheEnd() {
         return;
     }
     ended = true;
+    removeEventListener('compositionstart', compositionStarted);
     removeEventListener('compositionupdate', keyPressed);
     removeEventListener('compositionend', keyPressed);
     $("#form1").off("keypress", "#tb1", keyPressed);
@@ -501,6 +540,11 @@ function keyPressed(e) {
         doStart();
     }
 
+    if (e && e.type === 'compositionend' && e.target?.id === 'tb1' &&
+            typeof handleLayoutComposition === 'function' && handleLayoutComposition(e)) {
+        return true;
+    }
+
     // Combined-character layouts handle composed letters in keyupCombined.
     // Ignore compositionupdate here for combined targets to avoid double-processing.
     if (e && e.type === 'compositionupdate' && typeof isCombined === 'function' && isCombined(currentChar)) {
@@ -518,6 +562,18 @@ function keyPressed(e) {
 
     // Something was typed so go figure out what character it was. and return for further processing.
     var keychar = getPressedChar(e);
+
+    if (e && e.type === 'compositionend') {
+        lastCompositionCommit = (typeof e.data === 'string') ? e.data : '';
+        lastCompositionCommitMs = Date.now();
+    } else if (e && e.type === 'keypress' && lastCompositionCommit !== '' &&
+            keychar === lastCompositionCommit && (Date.now() - lastCompositionCommitMs) < 100) {
+        // Some WebKit versions also emit a keypress for a character already committed by compositionend.
+        if (typeof e.preventDefault === 'function') {
+            e.preventDefault();
+        }
+        return false;
+    }
 
     // IME fallback: when key events don't carry the committed glyphs reliably,
     // derive the latest committed input directly from the textarea tail.
@@ -563,7 +619,22 @@ function keyPressed(e) {
             compMatch = true;
         }
         if (!compMatch) {
-            return false;
+            // On macOS, dead-key letters (for example ^ then e) are committed only through
+            // compositionend with no keypress, so a wrong committed letter must count as a mistake here.
+            // Skip compositions that already advanced the cursor and combined-character targets,
+            // which are scored by the layout's keyup handlers.
+            var deadKeyMiss = (e.type === 'compositionend' && currentPos === compositionStartPos &&
+                typeof e.data === 'string' && e.data.length > 0 && e.data.length <= 2 &&
+                !(typeof isCombined === 'function' && isCombined(currentChar)));
+            if (!deadKeyMiss) {
+                return false;
+            }
+            if (!continuousType) {
+                // The composed letter cannot be cancelled, so remove it to keep the textarea aligned.
+                setTimeout(function() {
+                    $('#tb1').val(fullText.substring(0, currentPos));
+                }, 0);
+            }
         }
     }
 
@@ -629,13 +700,15 @@ function keyPressed(e) {
     }
 
     var keyMatchByCode = false;
+    // A physical key match must not accept an accent variant, such as plain e for ê.
     if (!multiMatch && requiredAdvance === 1 && e && typeof e.code === 'string' &&
+            !isAccentVariant(keychar, currentChar) &&
             typeof getKeyID === 'function' && typeof keyboardElement === 'function') {
         var expectedSingleId = getKeyID(currentChar);
         if (keyIdMatchesCode(expectedSingleId, e.code)) {
             var expectedSingleElem = new keyboardElement(currentChar, currentPos);
             var singleNeedsShift = !!(expectedSingleElem.shiftleft || expectedSingleElem.shiftright);
-            if (!singleNeedsShift || e.shiftKey) {
+            if (!expectedSingleElem.requiresExactCharacter && (!singleNeedsShift || e.shiftKey)) {
                 keyMatchByCode = true;
             }
         }
@@ -677,7 +750,9 @@ function keyPressed(e) {
             }
             if (isCombined(nextChar)) {
                 $("#form1").off("keypress", "#tb1", keyPressed);
-                $("#form1").on("keyup", "#tb1", keyupFirst);
+                var nextHandler = typeof handleLayoutComposition === 'function' &&
+                    (e.type === 'compositionend' || e.type === 'compositionupdate') ? keyupCombined : keyupFirst;
+                $("#form1").on("keyup", "#tb1", nextHandler);
             }
         }
         currentPos = nextPos;
@@ -912,6 +987,7 @@ function inittexttoenter(ttext, tinprogress, tmistakes, thits, tstarttime, tatte
     tshowkeyboard, tcontinuoustype, tcountmistypedspaces, tcountmistakes) {
     // Keep compositionupdate fallback for IME environments where keypress is limited.
     // keyPressed() filters this while combined-char handlers are active.
+    addEventListener('compositionstart', compositionStarted);
     addEventListener('compositionupdate', keyPressed);
     addEventListener('compositionend', keyPressed);
     $("#form1").on("keypress", "#tb1", keyPressed);
@@ -932,10 +1008,10 @@ function inittexttoenter(ttext, tinprogress, tmistakes, thits, tstarttime, tatte
         if (showKeyboard) {
             var nextE = new keyboardElement(currentChar, currentPos);
             nextE.turnOn();
-            if (isCombined(currentChar)) {
-                $("#form1").off("keypress", "#tb1", keyPressed);
-                $("#form1").on("keyup", "#tb1", keyupCombined);
-            }
+        }
+        if (isCombined(currentChar)) {
+            $("#form1").off("keypress", "#tb1", keyPressed);
+            $("#form1").on("keyup", "#tb1", keyupCombined);
         }
         started = true;
         intervalID = setInterval(updTimeSpeed, 1000);

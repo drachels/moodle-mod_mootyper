@@ -110,6 +110,75 @@ Feature: MooTyper unique-script layout input harness
     When I type "|" in mootyper using simulated input
     Then mootyper should finish with 11 hits and 0 mistakes
 
+  Scenario: English(USV7) imports and highlights the key and the opposite-hand Shift
+    Given the following "activities" exist:
+      | activity | name       | course |
+      | mootyper | US English | C1     |
+    And I am on the "US English" "mootyper activity" page logged in as "admin"
+    And I navigate to "Import lesson / KB layout" in current page administration
+    And I should see "Scan finished. Results are shown below."
+    And I am on the "US English" "mootyper activity" page
+    And the current mootyper uses layout "English(USV7)" with a tiny lesson "Behat US English" containing "aP^|~; "
+    And I log out
+
+    When I am on the "US English" "mootyper activity" page logged in as "student1"
+    Then I should see "English(USV7) Keyboard Layout"
+    And the mootyper key "jkeya" should be highlighted as next
+    And "#jkeyshiftl.next4, #jkeyshiftr.next4" "css_element" should not exist
+    When I type "a" in mootyper using simulated input
+    Then the mootyper key "jkeyp" should be highlighted as next
+    And the mootyper key "jkeyshiftl" should be highlighted as next
+    And "#jkeya.finger4" "css_element" should exist
+    When I type "P" in mootyper using simulated input
+    Then the mootyper key "jkey6" should be highlighted as next
+    And the mootyper key "jkeyshiftl" should be highlighted as next
+    When I type "^" in mootyper using simulated input
+    Then the mootyper key "jkeybackslash" should be highlighted as next
+    And the mootyper key "jkeyshiftl" should be highlighted as next
+    When I type "|" in mootyper using simulated input
+    Then the mootyper key "jkeybackquote" should be highlighted as next
+    And the mootyper key "jkeyshiftr" should be highlighted as next
+    And "#jkeyshiftl.next4" "css_element" should not exist
+    When I type "~" in mootyper using simulated input
+    Then the mootyper key "jkeysemicolon" should be highlighted as next
+    And "#jkeyshiftl.next4, #jkeyshiftr.next4" "css_element" should not exist
+    When I type ";" in mootyper using simulated input
+    Then the mootyper key "jkeyspace" should be highlighted as next
+    When I type " " in mootyper using simulated input
+    Then mootyper should finish with 7 hits and 0 mistakes
+
+  Scenario: EnglishWKeypad(USV8) highlights both the main key and the keypad key
+    Given the following "activities" exist:
+      | activity | name      | course |
+      | mootyper | US Keypad | C1     |
+    And I am on the "US Keypad" "mootyper activity" page logged in as "admin"
+    And I navigate to "Import lesson / KB layout" in current page administration
+    And I should see "Scan finished. Results are shown below."
+    And I am on the "US Keypad" "mootyper activity" page
+    And the current mootyper uses layout "EnglishWKeypad(USV8)" with a tiny lesson "Behat US Keypad" containing "a5*+."
+    And I log out
+
+    When I am on the "US Keypad" "mootyper activity" page logged in as "student1"
+    Then I should see "EnglishWKeypad(USV8) Keyboard Layout"
+    And the mootyper key "jkeya" should be highlighted as next
+    When I type "a" in mootyper using simulated input
+    Then the mootyper key "jkey5" should be highlighted as next
+    And the mootyper key "jkey5p" should be highlighted as next
+    When I type "5" in mootyper using simulated input
+    Then the mootyper key "jkey8" should be highlighted as next
+    And the mootyper key "jkeyasteriskp" should be highlighted as next
+    And the mootyper key "jkeyshiftl" should be highlighted as next
+    And "#jkey5p.finger2" "css_element" should exist
+    When I type "*" in mootyper using simulated input
+    Then the mootyper key "jkeyequals" should be highlighted as next
+    And the mootyper key "jkeyplusp" should be highlighted as next
+    When I type "+" in mootyper using simulated input
+    Then the mootyper key "jkeyperiod" should be highlighted as next
+    And the mootyper key "jkeyperiodp" should be highlighted as next
+    And "#jkeyplusp.finger4" "css_element" should exist
+    When I type "." in mootyper using simulated input
+    Then mootyper should finish with 5 hits and 0 mistakes
+
   Scenario Outline: Latin American Spanish highlights the accent key and accepts accented vowels (MooTyper_1468)
     Given the following "activities" exist:
       | activity | name           | course |

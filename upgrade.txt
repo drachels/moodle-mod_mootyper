@@ -334,6 +334,30 @@ Moodle Versions
         files, so the test cannot delete a real layout.
         Files: klrem.php, classes/local/keyboards.php, lang/en/mootyper.php,
         tests/behat/remove_keyboard_layout.feature, tests/behat/behat_mod_mootyper.php.
+20261130 MooTyper_1586bt - Feature Request - Need an English(USV7) keyboard layout.
+    2026113003 Added English(USV7), a rewrite of English(USV5) in the French(SwissV5) style.
+        The PHP file draws the US ANSI keyboard from one row/key table instead of hand-written
+        divs. The JS file replaces the long getKeyID if/else chain and the thenFinger regular
+        expressions with one key table giving each character's key, finger and Shift key,
+        so right Shift is shown for left-hand keys and left Shift for right-hand keys.
+        Other fixes compared with English(USV5): the left and right Fn keys no longer share
+        one id, the Enter key now returns to normal after a line ending, and an exact
+        character is required. English(USV5) is unchanged. Behat checks the highlights and
+        Shift sides, and that an exercise can be finished with no mistakes.
+        Files: layouts/English(USV7).php, layouts/English(USV7).js,
+        tests/behat/layout_input_harness.feature.
+20261130 MooTyper_1587bt - Feature Request - Need an EnglishWKeypad(USV8) keyboard layout.
+    2026113004 Added EnglishWKeypad(USV8), the English(USV7) style applied to EnglishWKeypad(USV6).
+        The main keyboard uses the English(USV7) key table. A second table adds the numeric
+        keypad, with 4, 5, 6 and + as its home keys. Digits, / * - + . and Enter light both
+        the main key and the keypad key, so the student may use either; Shift is shown for
+        the main key when it needs it. Compared with EnglishWKeypad(USV6), keypad ids are
+        CSS-safe (jkeyasteriskp instead of jkey*p, jkeyplusp instead of jkeyequalsp), the
+        repeated jkeyxxx spacer and jkeyfn ids are gone, and the Enter keys return to
+        normal after a line ending. EnglishWKeypad(USV6) is unchanged. Behat checks both
+        highlights and the keypad home keys returning to their finger colours (30 steps).
+        Files: layouts/EnglishWKeypad(USV8).php, layouts/EnglishWKeypad(USV8).js,
+        tests/behat/layout_input_harness.feature.
 
 === 5.2.0 === (Build: 2026100300)
 20210318 MooTyper_684r - Need Telugu(TEV5) keyboard layout.

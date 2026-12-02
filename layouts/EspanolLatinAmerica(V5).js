@@ -74,6 +74,7 @@ function keyboardElement(ltr) {
     }
     if (ltr === 'ü') {
         this.accent = true;
+        this.shiftleft = true;
     }
     if (ltr === 'Ü') {
         this.accent = true;
@@ -103,7 +104,7 @@ function keyboardElement(ltr) {
             document.getElementById('jkeyaltgr').className = "next2";
         }
         if (this.accent) {
-            document.getElementById('jkeyrighttick').className = "next4";
+            document.getElementById(getKeyID('´')).className = "next4";
         }
     };
     this.turnOff = function() {
@@ -130,7 +131,7 @@ function keyboardElement(ltr) {
             document.getElementById('jkeyaltgr').className = "normal";
         }
         if (this.accent) {
-            document.getElementById('jkeyrighttick').className = "normal";
+            document.getElementById(getKeyID('´')).className = "normal";
         }
     };
 }
@@ -196,7 +197,7 @@ function getKeyID(tCrka) {
     } else if (tCrka === 'q' || tCrka === '@') {
         return "jkeyq";
     } else if (tCrka === '´' || tCrka === '¨') {
-        return "jkeyrighttick";
+        return "jkeylefttick";
     } else if (tCrka === '*' || tCrka === '+' || tCrka === '~') {
         return "jkeyplus";
     } else if (tCrka === 'ñ') {

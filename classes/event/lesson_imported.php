@@ -57,7 +57,11 @@ class lesson_imported extends \core\event\base {
      * @return string
      */
     public function get_description() {
-        return "The user with id '$this->userid' imported 'mootyper' lesson/category '$this->other'
+        if ($this->contextlevel != CONTEXT_MODULE) {
+            return "The user with id '$this->userid' imported 'mootyper' lesson/category, '$this->other',
+                from Site administration.";
+        }
+        return "The user with id '$this->userid' imported 'mootyper' lesson/category, '$this->other',
             while in the MooTyper with id '$this->contextinstanceid'.";
     }
 
@@ -66,6 +70,9 @@ class lesson_imported extends \core\event\base {
      * @return \moodle_url
      */
     public function get_url() {
+        if ($this->contextlevel != CONTEXT_MODULE) {
+            return new \moodle_url('/mod/mootyper/lsnimport.php');
+        }
         return new \moodle_url('/mod/mootyper/exercises.php', ['id' => $this->contextinstanceid]);
     }
 }

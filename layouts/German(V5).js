@@ -45,10 +45,10 @@ function keyboardElement(ltr) {
     this.pow = false;
     this.umlaut = false;
     if (isLetter(ltr)) { // Set specified shift key for right or left.
-        if (ltr.match(/[°!"§$%QWEÊÉÈRTAÂSDFG>YXCVB]/)) {
+        if (ltr.match(/[°!"§$%QWEÊÉÈRTAÂÁÀSDFG>YXCVB]/)) {
             this.shiftright = true;
             // Phpcs:ignore
-        } else if (ltr.match(/[&/()=?`*';:_ZUIOÔPÜ*'HJKLÖÄNM;:_]/)) {
+        } else if (ltr.match(/[&/()=?`*';:_ZUÛÚÙIÎÍÌOÔÓÒPÜ*'HJKLÖÄNM;:_]/)) {
             this.shiftleft = true;
         }
     }
@@ -59,21 +59,14 @@ function keyboardElement(ltr) {
     if (ltr.match(/[ÄÖÜ]/)) {
         this.shiftleft = true;
     }
-    if (ltr.match(/[âêîôû]/)) {
+    // Accented vowels are typed with a dead key (^, ´ or Shift+´ for `) and then the vowel.
+    if (ltr.match(/[âêîôûÂÊÎÔÛ]/)) {
         this.pow = true;
     }
-    if (ltr.match(/[ÂÊ]/)) {
-        this.shiftright = true;
-        this.pow = true;
-    }
-    if (ltr.match(/[ÎÔÛ]/)) {
-        this.shiftleft = true;
-        this.pow = true;
-    }
-    if (ltr.match(/[áéó]/)) {
+    if (ltr.match(/[áéíóúÁÉÍÓÚ]/)) {
         this.accent = true;
     }
-    if (ltr === 'è') {
+    if (ltr.match(/[àèìòùÀÈÌÒÙ]/)) {
         this.accent = true;
         this.shiftleft = true;
     }
@@ -104,9 +97,6 @@ function keyboardElement(ltr) {
         }
         if (this.accent) {
             document.getElementById('jkeyaccent').className = "next4";
-            if (this.shift) {
-                document.getElementById('jkeyshiftl').className = "next2";
-            }
         }
         if (this.pow) {
             document.getElementById('jkeypow').className = "next4";
@@ -160,16 +150,16 @@ function thenFinger(tCrka) {
     if (tCrka === ' ') {
         return 5; // Highlight the spacebar.
     // phpcs:ignore
-    } else if (tCrka.match(/[\n^°<>|1!q@aáây0=}pö\-_ß?\\üä´`+*~#']/i)) {
+    } else if (tCrka.match(/[\n^°<>|1!q@aáàây0=}pö\-_ß?\\üä´`+*~#']/i)) {
         return 4; // Highlight the correct key above in red.
     // phpcs:ignore
-    } else if (tCrka.match(/[2"²wsx9)\]oôl.:]/i)) {
+    } else if (tCrka.match(/[2"²wsx9)\]oôóòl.:]/i)) {
         return 3; // Highlight the correct key above in green.
     // phpcs:ignore
-    } else if (tCrka.match(/[3§³eëêéè€dc8(\[ik,;iî]/i)) {
+    } else if (tCrka.match(/[3§³eëêéè€dc8(\[ik,;iîíì]/i)) {
         return 2; // Highlight the correct key above in yellow.
     // phpcs:ignore
-    } else if (tCrka.match(/[4$rfv5%tgb6&zhn7/{ujmµû]/i)) {
+    } else if (tCrka.match(/[4$rfv5%tgb6&zhn7/{ujmµûúù]/i)) {
         return 1; // Highlight the correct key above in blue.
     // phpcs:ignore
     } else {
@@ -217,11 +207,11 @@ function getKeyID(tCrka) {
         return "jkeyq";
     } else if (tCrka.match(/[€êéè]/)) {
         return "jkeye";
-    } else if (tCrka.match(/[uû]/)) {
+    } else if (tCrka.match(/[uûúù]/)) {
         return "jkeyu";
-    } else if (tCrka === 'i' || tCrka === 'î' || tCrka === 'í' || tCrka === 'ï') {
+    } else if (tCrka.match(/[iîíìï]/)) {
         return "jkeyi";
-    } else if (tCrka.match(/[oôó]/)) {
+    } else if (tCrka.match(/[oôóò]/)) {
         return "jkeyo";
     } else if (tCrka === 'ü' || tCrka === 'Ü') {
         return "jkeyü";
@@ -229,7 +219,7 @@ function getKeyID(tCrka) {
         return "jkeyplus";
     } else if (tCrka === 'ö' || tCrka === 'Ö') {
         return "jkeyö";
-    } else if (tCrka.match(/[áâã]/)) {
+    } else if (tCrka.match(/[áàâã]/)) {
         return "jkeya";
     } else if (tCrka.match(/[äÄ]/)) {
         return "jkeyä";

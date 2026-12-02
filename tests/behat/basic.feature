@@ -1,10 +1,9 @@
-@mod @mod_mootyper
+@mod @mod_mootyper @javascript
 Feature: Teacher can setup mootyper
   In order to complete mootyper lessons
   As a teacher
   I need to set up a mootyper activity
 
-  # @javascript
   Scenario: A teacher creates a mootyper activity
     # Teacher 1 adds mootyper activity.
     Given the following "courses" exist:
@@ -18,31 +17,28 @@ Feature: Teacher can setup mootyper
       | user | course | role |
       | teacher1 | C1 | editingteacher |
       | student1 | C1 | student |
+    And the bundled mootyper lesson "Lesson 01" is installed
     And I log in as "teacher1"
     And I am on "Course 1" course homepage with editing mode on
-    And I add a "MooTyper" to section "1" and I fill the form with:
-      | Name | MooTyper Name |
-      | Description | A mootyper for testing |
-    And I follow "MooTyper Name"
-    And I should see "Setup"
-    And I follow "Setup"
-    And I set the field "mode" to "Practice"
-    And I set the field "lesson" to "Lesson 01"
-    And I set the field "requiredgoal" to "95"
-    And I set the field "textalign" to "left"
-    And I set the field "continuoustype" to "1"
-    And I set the field "countmistypedspaces" to "1"
-    And I set the field "countmistakes" to "1"
-    And I set the field "showkeyboard" to "1"
-    And I set the field "layout" to "English(USV4)"
-    And I press "Confirm"
-    And I should see "MooTyper Name"
-    And I should see "A mootyper for testing"
-    And I should see "Practice Exercise 1 of 10"
-    And I set the following fields to these values:
-      | tb1 | f |
-    Then I wait "3" seconds
-    And I should see "100.00%"
-    And I press "Continue"
-    And I should see "Practice Exercise 2 of 10"
+    And I add a "mootyper" activity to course "Course 1" section "1" and I fill the form with:
+      | Name                       | MooTyper Name          |
+      | Description                | A mootyper for testing |
+      | isexam                     | Practice               |
+      | Lesson name                | Lesson 01              |
+      | Required precision         | 95                     |
+      | Continuous typing          | Yes                    |
+      | Count mistyped spaces      | Yes                    |
+      | Show keyboard              | Yes                    |
+      | Keyboard layout            | English(USV5)          |
+    And I am on the "MooTyper Name" "mootyper activity" page
+    And I should see "Mode = Practice"
+    And I should see "Lesson name = Lesson 01"
+    And I should see "Required precision (95%)"
+    And the current mootyper exercise snumber should be 1
+    When I click on "#tb1" "css_element"
+    And I type "fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj fjfj" in mootyper using simulated input
+    Then mootyper progress should be complete
+    And "Continue" "button" should be visible
+    When I click on "Continue" "button"
+    Then the current mootyper exercise snumber should be 2
     Then I log out

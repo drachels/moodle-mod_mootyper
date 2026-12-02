@@ -85,17 +85,25 @@ class behat_mod_mootyper extends behat_base {
     /**
      * Seed a tiny lesson and configure the current MooTyper to use it.
      *
-     * @Given /^the current mootyper uses layout "([^"]*)" with a tiny lesson "([^"]*)" containing "([^"]*)"$/
+     * @Given /^the current mootyper uses layout "([^"]*)" with a tiny lesson "([^"]*)" containing "([^"]*)"( in continuous mode)?$/
      * @param string $layoutname
      * @param string $lessonname
      * @param string $texttotype
+     * @param string $continuous Optional continuous mode suffix.
      */
-    public function thecurrentmootyperuseslayoutwithatinylessoncontaining($layoutname, $lessonname, $texttotype) {
+    public function thecurrentmootyperuseslayoutwithatinylessoncontaining($layoutname, $lessonname, $texttotype, $continuous = '') {
         global $DB, $USER;
 
         $mootyperid = $this->get_current_mootyper_id_from_page();
         $mootyper = $DB->get_record('mootyper', ['id' => $mootyperid], '*', MUST_EXIST);
-        $layout = $DB->get_record('mootyper_layouts', ['name' => $layoutname], '*', MUST_EXIST);
+        $layout = $DB->get_record('mootyper_layouts', ['name' => $layoutname]);
+        if (!$layout) {
+            // New sites install only the starter layout, so add any other bundled layout on demand.
+            if (!array_key_exists($layoutname, \mod_mootyper\local\catalog::get_layout_files())) {
+                throw new \moodle_exception('Unknown MooTyper keyboard layout: ' . $layoutname);
+            }
+            $layout = $DB->get_record('mootyper_layouts', ['id' => \mod_mootyper\local\catalog::install_layout($layoutname)]);
+        }
 
         $lesson = new \stdClass();
         $lesson->lessonname = $lessonname;
@@ -119,12 +127,68 @@ class behat_mod_mootyper extends behat_base {
         $update->layout = $layout->id;
         $update->isexam = 0;
         $update->showkeyboard = 1;
-        $update->continuoustype = 0;
+        $update->continuoustype = ($continuous !== '') ? 1 : 0;
         $update->countmistypedspaces = 0;
         $update->countmistakes = 0;
         $update->completionexercise = 1;
         $update->timemodified = time();
         $DB->update_record('mootyper', $update);
+    }
+
+    /**
+     * Open the Import lesson / KB layout page from a MooTyper activity, as its navigation link does.
+     *
+     * @When /^I open the mootyper import page from "([^"]*)"$/
+     * @param string $activityname
+     */
+    public function iopenthemootyperimportpagefrom(string $activityname): void {
+        global $DB;
+
+        $mootyperid = $DB->get_field('mootyper', 'id', ['name' => $activityname], MUST_EXIST);
+        $cm = get_coursemodule_from_instance('mootyper', $mootyperid, 0, false, MUST_EXIST);
+        $this->execute('behat_general::i_visit', [new moodle_url('/mod/mootyper/lsnimport.php', ['id' => $cm->id])]);
+    }
+
+    /**
+     * Install a bundled lesson file, as an admin would on the Import lesson / KB layout page.
+     *
+     * @Given /^the bundled mootyper lesson "([^"]*)" is installed$/
+     * @param string $lessonname lesson file name without the file type
+     */
+    public function thebundledmootyperlessonisinstalled(string $lessonname): void {
+        $files = \mod_mootyper\local\catalog::get_lesson_files();
+        if (!isset($files[$lessonname])) {
+            throw new \moodle_exception('Unknown MooTyper lesson file: ' . $lessonname);
+        }
+        \mod_mootyper\local\catalog::install_lesson($files[$lessonname], get_admin()->id);
+    }
+
+    /**
+     * Record that a bundled lesson or keyboard layout was deleted on this site, without deleting its files.
+     *
+     * @Given /^the mootyper (lesson|layout) "([^"]*)" was removed on this site$/
+     * @param string $type lesson or layout
+     * @param string $name
+     */
+    public function themootyperitemwasremovedonthissite(string $type, string $name): void {
+        \mod_mootyper\local\catalog::record_removed($type, $name);
+    }
+
+    /**
+     * Create a keyboard layout record without files and make a MooTyper use it.
+     *
+     * Having no files means a delete through klrem.php can never remove a real layout.
+     *
+     * @Given /^the mootyper "([^"]*)" uses a new layout record "([^"]*)" without files$/
+     * @param string $activityname
+     * @param string $layoutname
+     */
+    public function themootyperusesanewlayoutrecordwithoutfiles(string $activityname, string $layoutname): void {
+        global $DB;
+
+        $mootyperid = $DB->get_field('mootyper', 'id', ['name' => $activityname], MUST_EXIST);
+        $layoutid = $DB->insert_record('mootyper_layouts', (object)['name' => $layoutname]);
+        $DB->set_field('mootyper', 'layout', $layoutid, ['id' => $mootyperid]);
     }
 
     /**
@@ -549,26 +613,87 @@ class behat_mod_mootyper extends behat_base {
     }
 
     /**
+     * Set the mode of the current activity.
+     *
+     * @Given /^the current mootyper is in "(Practice|Lesson|Exam)" mode$/
+     * @param string $mode Activity mode.
+     */
+    public function thecurrentmootyperisinmode(string $mode): void {
+        global $DB;
+
+        $id = $this->get_current_mootyper_id_from_page();
+        $mootyper = $DB->get_record('mootyper', ['id' => $id], '*', MUST_EXIST);
+        $exercise = $DB->get_record('mootyper_exercises', ['lesson' => $mootyper->lesson, 'snumber' => 1], '*', MUST_EXIST);
+        $modes = ['Lesson' => 0, 'Exam' => 1, 'Practice' => 2];
+        $DB->update_record('mootyper', (object)[
+            'id' => $id,
+            'isexam' => $modes[$mode],
+            'exercise' => $mode === 'Exam' ? $exercise->id : 0,
+        ]);
+    }
+
+    /**
+     * Request deletion of the seeded grade with a Practice mode URL, whatever the activity mode.
+     *
+     * @When /^I request deletion of the seeded mootyper grade with a practice mode URL$/
+     */
+    public function irequestdeletionoftheseededmootypergradewithapracticemodeurl(): void {
+        global $CFG, $DB;
+
+        if (empty($this->seededmootyperid) || empty($this->seededoldergradeid)) {
+            throw new \Exception('Seeded grade context is missing; run the grade seeding step first.');
+        }
+
+        $cm = get_coursemodule_from_instance('mootyper', $this->seededmootyperid, 0, false, MUST_EXIST);
+        $sesskey = $this->getSession()->evaluateScript('M.cfg.sesskey');
+        $this->getSession()->visit($CFG->wwwroot . '/mod/mootyper/attrem.php?c_id=' . (int)$cm->id
+            . '&m_id=' . (int)$this->seededmootyperid
+            . '&g=' . (int)$this->seededoldergradeid
+            . '&mtmode=2'
+            . '&sesskey=' . rawurlencode((string)$sesskey));
+    }
+
+    /**
+     * Assert whether the seeded grade still exists.
+     *
+     * @Then /^the seeded mootyper grade should (still exist|be deleted)$/
+     * @param string $state Expected state.
+     */
+    public function theseededmootypergradeshould(string $state): void {
+        global $DB;
+
+        $exists = !empty($this->seededoldergradeid)
+            && $DB->record_exists('mootyper_grades', ['id' => $this->seededoldergradeid]);
+        if ($exists !== ($state === 'still exist')) {
+            throw new \Exception('Expected the seeded grade to ' . $state . '.');
+        }
+    }
+
+    /**
      * Assert current page points to a specific exercise sequence number.
      *
      * @Then /^the current mootyper exercise snumber should be (\d+)$/
      * @param int $expected
      */
     public function thecurrentmootyperexercisesnumbershouldbe($expected) {
-        global $DB;
+        // Continue submits only after an asynchronous attempt update, so allow the page to catch up.
+        $this->spin(function () use ($expected) {
+            global $DB;
 
-        $exerciseid = (int)$this->getSession()->evaluateScript(
-            "parseInt((document.querySelector('input[name=\"rpExercise\"]') || {}).value || '0', 10);"
-        );
+            $exerciseid = (int)$this->getSession()->evaluateScript(
+                "parseInt((document.querySelector('input[name=\"rpExercise\"]') || {}).value || '0', 10);"
+            );
 
-        if (empty($exerciseid)) {
-            throw new \Exception('No current rpExercise id found on page.');
-        }
+            if (empty($exerciseid)) {
+                throw new \Exception('No current rpExercise id found on page.');
+            }
 
-        $exercise = $DB->get_record('mootyper_exercises', ['id' => $exerciseid], 'id,snumber', MUST_EXIST);
-        if ((int)$exercise->snumber !== (int)$expected) {
-            throw new \Exception('Expected exercise snumber ' . (int)$expected . ', got ' . (int)$exercise->snumber . '.');
-        }
+            $exercise = $DB->get_record('mootyper_exercises', ['id' => $exerciseid], 'id,snumber', MUST_EXIST);
+            if ((int)$exercise->snumber !== (int)$expected) {
+                throw new \Exception('Expected exercise snumber ' . (int)$expected . ', got ' . (int)$exercise->snumber . '.');
+            }
+            return true;
+        });
     }
 
     /**
@@ -1128,6 +1253,220 @@ class behat_mod_mootyper extends behat_base {
         $result = $this->getSession()->evaluateScript('window.__mootyperprogress');
         if ($result !== 'complete') {
             throw new \Exception('MooTyper progress is not complete: ' . $result);
+        }
+    }
+
+    /**
+     * Replay an IME update and commit with an intermediate and trailing keyup.
+     *
+     * @When /^I compose "([^"]*)" from "([^"]*)" with key "([^"]*)" in mootyper$/
+     * @param string $committed The final IME text.
+     * @param string $preview The intermediate IME text.
+     * @param string $key The key reported by the IME.
+     */
+    public function icomposeinmootyper(string $committed, string $preview, string $key): void {
+        $arguments = json_encode([$committed, $preview, $key], JSON_THROW_ON_ERROR);
+        $this->getSession()->executeScript("
+            (function([committed, preview, key]) {
+                var input = document.getElementById('tb1');
+                input.focus();
+                var prefix = input.value;
+                function compose(type, data) {
+                    input.dispatchEvent(new CompositionEvent(type, {bubbles: true, data: data}));
+                }
+                compose('compositionstart', '');
+                input.value = prefix + preview;
+                compose('compositionupdate', preview);
+                input.dispatchEvent(new KeyboardEvent('keyup', {bubbles: true, key, isComposing: true}));
+                input.value = prefix + committed;
+                compose('compositionend', committed);
+                input.dispatchEvent(new KeyboardEvent('keyup', {bubbles: true, key}));
+            })($arguments);
+        ");
+    }
+
+    /**
+     * Check the final score fields used when saving the exercise.
+     *
+     * @Then /^mootyper should finish with (\d+) hits and (\d+) mistakes$/
+     * @param int $hits Expected total hits.
+     * @param int $mistakes Expected mistakes.
+     */
+    public function mootypershouldfinishwithhitsandmistakes(int $hits, int $mistakes): void {
+        $this->mootyperprogressshouldbecomplete();
+        $actualhits = $this->getSession()->evaluateScript('document.querySelector("[name=rpFullHits]").value');
+        $actualmistakes = $this->getSession()->evaluateScript('document.querySelector("[name=rpMistakesInput]").value');
+        if ($actualhits !== (string)$hits || $actualmistakes !== (string)$mistakes) {
+            throw new \Exception("Expected $hits hits and $mistakes mistakes; got $actualhits hits and $actualmistakes mistakes.");
+        }
+    }
+
+    /**
+     * Remember the typing area's width before the mistake report fills up.
+     *
+     * @Given /^I remember the width of the mootyper typing area$/
+     */
+    public function irememberthewidthofthemootypertypingarea(): void {
+        $this->getSession()->executeScript(
+            'window.mootyperTypingWidth = document.getElementById("texttoenter").getBoundingClientRect().width;'
+        );
+    }
+
+    /**
+     * Check that the entire multiline report fits without widening the typing area.
+     *
+     * @Then /^mootyper mistake details should wrap without widening the typing area$/
+     */
+    public function mootypermistakedetailsshouldwrap(): void {
+        $this->getSession()->executeScript("
+            var typing = document.getElementById('texttoenter').getBoundingClientRect();
+            var report = document.getElementById('jsDetailMistake').getClientRects();
+            window.mootyperWrapResult = 'ok';
+            if (Math.abs(typing.width - window.mootyperTypingWidth) > 1) {
+                window.mootyperWrapResult = 'Typing area width changed from ' + window.mootyperTypingWidth + ' to ' + typing.width;
+            } else if (report.length < 2) {
+                window.mootyperWrapResult = 'Expected mistake details to span multiple lines';
+            } else if (Array.from(report).some(line => line.left < typing.left - 1 || line.right > typing.right + 1)) {
+                window.mootyperWrapResult = 'Mistake details spill outside the typing area';
+            }
+        ");
+        $result = $this->getSession()->evaluateScript('window.mootyperWrapResult');
+        if ($result !== 'ok') {
+            throw new \Exception($result);
+        }
+    }
+
+    /**
+     * Configure the current tiny lesson as a dictation activity.
+     *
+     * @Given /^the current mootyper uses dictation in "(Practice|Lesson|Exam)" mode with background "([^"]*)"$/
+     * @param string $mode Activity mode.
+     * @param string $background Text background colour.
+     */
+    public function thecurrentmootyperusesdictation(string $mode, string $background): void {
+        global $DB;
+
+        $id = $this->get_current_mootyper_id_from_page();
+        $mootyper = $DB->get_record('mootyper', ['id' => $id], '*', MUST_EXIST);
+        $exercise = $DB->get_record('mootyper_exercises', ['lesson' => $mootyper->lesson, 'snumber' => 1], '*', MUST_EXIST);
+        $DB->update_record('mootyper_exercises', (object)[
+            'id' => $exercise->id,
+            'dictationdata' => '<audio controls="controls"></audio>',
+            'dictationdataformat' => FORMAT_HTML,
+        ]);
+        $modes = ['Lesson' => 0, 'Exam' => 1, 'Practice' => 2];
+        $DB->update_record('mootyper', (object)[
+            'id' => $id,
+            'isexam' => $modes[$mode],
+            'exercise' => $mode === 'Exam' ? $exercise->id : 0,
+            'textbgc' => $background,
+            'cursorcolor' => '#00ff00',
+            'continuoustype' => 1,
+            'assessed' => 0,
+            'scale' => 0,
+            'grade_mootyper' => 100,
+            'requiredgoal' => 90,
+            'requiredwpm' => 20,
+        ]);
+    }
+
+    /**
+     * Set the Whole MooTyper points maximum.
+     *
+     * @Given /^the current mootyper whole grade maximum is "(\d+)"$/
+     * @param int $maximum Maximum grade.
+     */
+    public function thecurrentmootyperwholegrademaximumis(int $maximum): void {
+        global $DB;
+
+        $DB->set_field('mootyper', 'grade_mootyper', $maximum, ['id' => $this->get_current_mootyper_id_from_page()]);
+    }
+
+    /**
+     * Check whether a typing character is hidden, highlighted, or revealed.
+     *
+     * @Then /^mootyper character (\d+) should be (hidden|cursor|correct|incorrect|visible)$/
+     * @param int $position Character index.
+     * @param string $expected Expected state.
+     */
+    public function mootypercharactershouldbe(int $position, string $expected): void {
+        $script = "
+            window.__mootypercharacter = (function() {
+                var span = document.getElementById('crka' + $position);
+                if (!span) {
+                    return 'missing';
+                }
+                var style = window.getComputedStyle(span);
+                return JSON.stringify({
+                    classes: span.className,
+                    color: style.color,
+                    background: style.backgroundColor,
+                    shadow: style.textShadow
+                });
+            })();
+        ";
+        $this->getSession()->executeScript($script);
+        $raw = $this->getSession()->evaluateScript('window.__mootypercharacter');
+        if ($raw === 'missing' || !$raw) {
+            throw new \Exception('Missing MooTyper character at position ' . $position);
+        }
+        $state = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        $classes = explode(' ', $state['classes']);
+        $transparent = $state['color'] === 'rgba(0, 0, 0, 0)' || $state['color'] === 'transparent';
+        $matches = match ($expected) {
+            'hidden' => in_array('txtBlack', $classes) && $transparent && $state['shadow'] === 'none',
+            'cursor' => in_array('txtBlue', $classes) && $transparent
+                && $state['background'] === 'rgb(0, 255, 0)' && $state['shadow'] === 'none',
+            'correct' => in_array('txtGreen', $classes) && !$transparent,
+            'incorrect' => in_array('txtRed', $classes) && !$transparent,
+            'visible' => !$transparent,
+        };
+        if (!$matches) {
+            throw new \Exception('Expected character ' . $position . ' to be ' . $expected . ': ' . $raw);
+        }
+    }
+
+    /**
+     * Check the configured typing-area background.
+     *
+     * @Then /^the mootyper text background should be "([^"]*)"$/
+     * @param string $expected Computed CSS colour.
+     */
+    public function themootypertextbackgroundshouldbe(string $expected): void {
+        $actual = $this->getSession()->evaluateScript(
+            'window.getComputedStyle(document.getElementById("texttoenter")).backgroundColor'
+        );
+        if ($actual !== $expected) {
+            throw new \Exception('Expected background ' . $expected . ', got ' . $actual);
+        }
+    }
+
+    /**
+     * Verify the stored exercise grade and the Whole MooTyper gradebook entry.
+     *
+     * @Then /^"([^"]*)" should have a whole mootyper grade of "([^"]*)"$/
+     * @param string $username Student username.
+     * @param float $expected Expected grade.
+     */
+    public function usershouldhaveawholemootypergrade(string $username, float $expected): void {
+        global $DB;
+
+        $mootyperid = $this->get_current_mootyper_id_from_page();
+        $userid = $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST);
+        $grade = $DB->get_record('mootyper_grades', ['mootyper' => $mootyperid, 'userid' => $userid], '*', MUST_EXIST);
+        $item = $DB->get_record('grade_items', [
+            'itemtype' => 'mod',
+            'itemmodule' => 'mootyper',
+            'iteminstance' => $mootyperid,
+            'itemnumber' => 1,
+        ], '*', MUST_EXIST);
+        $bookgrade = $DB->get_record('grade_grades', ['itemid' => $item->id, 'userid' => $userid], '*', MUST_EXIST);
+        if (
+            abs((float)$grade->grade - $expected) > 0.001
+            || abs((float)$bookgrade->rawgrade - $expected) > 0.001
+            || abs((float)$bookgrade->finalgrade - $expected) > 0.001
+        ) {
+            throw new \Exception('Exercise and gradebook values do not match expected grade ' . $expected);
         }
     }
 }

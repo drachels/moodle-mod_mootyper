@@ -1,28 +1,53 @@
 @mod @mod_mootyper
-Feature: Teacher can import a lesson
-  In order to import lessons
-  As a teacher
-  I need to set up a mootyper activity
+Feature: Admin chooses which bundled lessons to install
+  In order to keep only the lessons that suit my site
+  As an admin
+  I need lessons to be installed only when I select them (MooTyper_713, MooTyper_994)
 
   Background:
     Given the following "courses" exist:
-      | fullname | shortname | category | groupmode |
-      | Course 1 | C1 | 0 | 1 |
+      | fullname | shortname | category |
+      | Course 1 | C1        | 0        |
     And the following "users" exist:
-      | username | firstname | lastname | email |
-      | teacher1 | Teacher | 1 | teacher1@example.com |
+      | username | firstname | lastname | email                |
+      | teacher1 | Teacher   | 1        | teacher1@example.com |
     And the following "course enrolments" exist:
-      | user | course | role |
-      | teacher1 | C1 | editingteacher |
-    And I log in as "teacher1"
-    And I follow "Course 1"
-    And I turn editing mode on
+      | user     | course | role           |
+      | teacher1 | C1     | editingteacher |
+    And the following "activities" exist:
+      | activity | name          | intro            | course | idnumber |
+      | mootyper | Lesson import | Import a lesson  | C1     | mt1      |
 
-  Scenario: A teacher creates a mootyper activity
-    # Teacher 1 adds mootyper activity.
-    Given I add a "mootyper" to section "1" and I fill the form with:
-      | Name | mootyper name |
-      | Description | A mootyper for testing |
-    And I follow "mootyper name"
-    And I should see "Setup"
-    Then I log out
+  Scenario: Opening the page installs nothing, and only the selected lesson is installed
+    Given I am on the "Lesson import" "mootyper activity" page logged in as "admin"
+    When I navigate to "Import lesson / KB layout" in current page administration
+    Then I should see "Nothing is installed or changed until you select items below"
+    And I should see "FR_Lesson_01_qsdfjklm"
+    And I should not see "EN_Lesson_01_asdfjkl;"
+    And I press "Import selected"
+    And I should see "Nothing was selected, so nothing was installed or changed."
+    And I set the field "FR_Lesson_01_qsdfjklm" to "1"
+    And I press "Import selected"
+    And I should see "Installed 1 lesson(s) and 0 keyboard layout(s), and updated 0 lesson(s)."
+    And I should not see "FR_Lesson_01_qsdfjklm"
+    And I should see "EN_Lesson_02_ei"
+
+  Scenario: A lesson deleted on this site is listed separately and never offered as new
+    Given the mootyper lesson "EN_Lesson_02_ei" was removed on this site
+    And I am on the "Lesson import" "mootyper activity" page logged in as "admin"
+    When I navigate to "Import lesson / KB layout" in current page administration
+    Then I should see "Previously removed (1)"
+    And "EN_Lesson_02_ei" "checkbox" should exist in the "#mootyper-import-removedlessons" "css_element"
+    And "EN_Lesson_02_ei" "checkbox" should not exist in the "#mootyper-import-newlessons" "css_element"
+    And the field "EN_Lesson_02_ei" matches value "0"
+    And I set the field "EN_Lesson_02_ei" to "1"
+    And I press "Import selected"
+    And I should see "Installed 1 lesson(s) and 0 keyboard layout(s), and updated 0 lesson(s)."
+    And I should not see "Previously removed"
+
+  Scenario: A teacher cannot use the import page
+    Given I am on the "Lesson import" "mootyper activity" page logged in as "teacher1"
+    Then "Import lesson / KB layout" "link" should not exist in current page administration
+    When I open the mootyper import page from "Lesson import"
+    Then I should see "You do not have permission to view the page you attempted to access!"
+    And I should not see "Import selected"

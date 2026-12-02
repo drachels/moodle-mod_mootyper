@@ -4,18 +4,25 @@
  * @version 5.0
  * @since 20241026
  */
+/* exported handleLayoutComposition, keyResult, lastCompositionCommit, lastCompositionCommitMs, mistakes, mistakestring */
+/* global $, compositionStartPos, continuousType, countMistakes, countMistypedSpaces, currentChar:writable,
+    currentPos:writable, doStart, doTheEnd, ended, fullText, keyPressed, keyResult:writable,
+    lastCompositionCommit:writable, lastCompositionCommitMs:writable, mistakeCounted:writable, mistakes:writable,
+    mistakestring:writable, moveCursor, nextVisiblePos, showKeyboard, started */
 
 /**
  * Check for combined character.
  * @param {string} chr The combined character.
- * @returns {string} The character.
+ * @returns {boolean} Whether the character needs a Telex sequence.
  */
 function isCombined(chr) {
-	return /[ăâđêôơưáàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/i.test(chr);
+    return /[ăâđêôơưáàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/i.test(chr);
 }
 
-var combinedChar = false;
-var telexProgress = "";
+var telexProgress = 0;
+var telexUppercase = false;
+var telexComposing = false;
+var telexSkipKeyup = false;
 
 /**
  * Return Telex key sequence for a Vietnamese target character.
@@ -137,207 +144,154 @@ function normalizeVietnameseBaseChar(chr) {
 }
 
 /**
- * Normalize IME-altered keyup input to a Telex-friendly base key.
- * @param {string} chr The latest typed key character.
- * @returns {string} Normalized key character.
+ * Score a combined letter (or a matching span committed by an IME).
+ * @param {boolean} correct Whether the input matched.
+ * @param {number} length Number of exercise positions to advance.
+ * @returns {boolean} Whether the cursor advanced.
  */
-function normalizeTelexInputKey(chr) {
-    if (!chr || typeof chr !== 'string') {
-        return chr;
-    }
-    var c = chr.toLowerCase();
-    if (c.length !== 1) {
-        return c;
-    }
-    if (c === ' ') {
-        return c;
-    }
-    if (typeof c.normalize === 'function') {
-        c = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    }
-    return normalizeVietnameseBaseChar(c);
-}
-
-/**
- * Determine whether input is still composing the same Vietnamese base letter.
- * @param {string} typedChar The latest textarea character.
- * @param {string} targetChar The target character at current position.
- * @returns {boolean} True when composition is still in progress.
- */
-function isCompositionInProgress(typedChar, targetChar) {
-    if (!typedChar || !targetChar) {
-        return false;
-    }
-    if (typedChar === targetChar) {
-        return false;
-    }
-    return normalizeVietnameseBaseChar(typedChar) === normalizeVietnameseBaseChar(targetChar);
-}
-
-/**
- * Process keyup for combined character.
- * @param {string} e The combined character.
- * @returns {bolean} The result.
- */
-function keyupCombined(e) {
-	if (ended) {
- return false;
-}
-	if (!started) {
- doStart();
-}
-    var rawkeychar = getPressedChar(e);
-    if (typeof rawkeychar === 'string' && rawkeychar.length === 1) {
-        rawkeychar = rawkeychar.toLowerCase();
-    }
-    var keychar = normalizeTelexInputKey(rawkeychar);
-    var targetchar = (currentChar || '').toLowerCase();
-    if (rawkeychar === targetchar) {
-        telexProgress = "";
-        if (showKeyboard) {
-            var thisE1 = new keyboardElement(currentChar);
-            thisE1.turnOff();
+function scoreTelexInput(correct, length) {
+    telexProgress = 0;
+    var input = $('#tb1');
+    if (!correct) {
+        if (countMistakes || !mistakeCounted) {
+            mistakes++;
+            mistakestring += currentChar;
+            mistakeCounted = true;
         }
-        if (currentPos == fullText.length - 1) {
-            doTheEnd();
+        $('#crka' + currentPos).removeClass('txtBlack txtGreen').addClass('txtRed');
+        if (!continuousType) {
+            input.val(fullText.substring(0, currentPos));
+            return false;
+        }
+    }
+
+    if (showKeyboard) {
+        new keyboardElement(currentChar).turnOff();
+    }
+    keyResult = correct;
+    var nextPos = nextVisiblePos(currentPos + length);
+    moveCursor(nextPos);
+    currentPos = nextPos;
+    currentChar = fullText[currentPos];
+    // Replace raw Telex keys with the accepted text so the next IME commit starts at the right position.
+    var prefix = fullText.substring(0, currentPos);
+    if (input.val() !== prefix) {
+        input.val(prefix);
+    }
+    if (currentPos >= fullText.length) {
+        doTheEnd();
+        return true;
+    }
+    if (showKeyboard) {
+        new keyboardElement(currentChar).turnOn();
+    }
+    if (!isCombined(currentChar)) {
+        $('#form1').off('keyup', '#tb1', keyupFirst).off('keyup', '#tb1', keyupCombined)
+            .off('keypress', '#tb1', keyPressed).on('keypress', '#tb1', keyPressed);
+    }
+    return true;
+}
+
+/**
+ * Allow the next physical keystroke after a composition commit.
+ */
+function resetTelexKeyup() {
+    telexSkipKeyup = false;
+}
+
+/**
+ * Score committed IME output instead of its intermediate key events.
+ * @param {CompositionEvent} event Composition event from the typing engine.
+ * @returns {boolean} Whether this layout handled the event.
+ */
+function handleLayoutComposition(event) {
+    if (event.type === 'compositionstart') {
+        telexComposing = true;
+        telexProgress = 0;
+        return false;
+    }
+    telexComposing = false;
+    // The keyup ending the composition is not another Telex keystroke.
+    telexSkipKeyup = true;
+    $('#tb1').off('keydown', resetTelexKeyup).one('keydown', resetTelexKeyup);
+    if (!isCombined(currentChar)) {
+        return false;
+    }
+    // Composition can advance from a plain letter without emitting the keyup that normally switches handlers.
+    $('#form1').off('keyup', '#tb1', keyupFirst).off('keyup', '#tb1', keyupCombined)
+        .on('keyup', '#tb1', keyupCombined);
+    var committed = event.data.normalize('NFC');
+    var accepted = fullText.substring(compositionStartPos, currentPos);
+    if (committed.startsWith(accepted)) {
+        committed = committed.substring(accepted.length);
+    }
+    if (committed) {
+        var correct = fullText.startsWith(committed, currentPos);
+        scoreTelexInput(correct, correct ? committed.length : 1);
+        lastCompositionCommit = event.data;
+        lastCompositionCommitMs = Date.now();
+    }
+    return true;
+}
+
+/**
+ * Process a raw Telex keystroke or an IME character delivered without composition events.
+ * @param {Event} event Keyup event.
+ * @returns {boolean} Whether to allow the event.
+ */
+function keyupCombined(event) {
+    if (ended || telexComposing || event.originalEvent?.isComposing) {
+        return true;
+    }
+    if (telexSkipKeyup) {
+        resetTelexKeyup();
+        return true;
+    }
+    if (event.ctrlKey || event.metaKey || (event.altKey && !event.originalEvent?.getModifierState?.('AltGraph'))) {
+        return true;
+    }
+    var rawKey = event.key === 'Enter' ? '\n' : event.key;
+    if (!started) {
+        if ((!rawKey || rawKey.length !== 1) && !$('#tb1').val()) {
             return true;
         }
-        if (currentPos < fullText.length - 1) {
-            var nextChar1 = fullText[currentPos + 1];
-            if (showKeyboard) {
-                var nextE1 = new keyboardElement(nextChar1);
-                nextE1.turnOn();
-            }
-            if (!isCombined(nextChar1)) {
-                $("#form1").off("keyup", "#tb1");
-                $("#form1").on("keypress", "#tb1", keyPressed);
-            }
+        doStart();
+    }
+    var tail = $('#tb1').val().substring(currentPos).normalize('NFC');
+    if (rawKey === currentChar || tail === currentChar) {
+        return scoreTelexInput(true, 1);
+    }
+    if (!rawKey || rawKey.length !== 1) {
+        if (rawKey === 'Backspace' && telexProgress > 0) {
+            telexProgress--;
         }
-        moveCursor(currentPos + 1);
-        currentChar = fullText[currentPos + 1];
-        currentPos++;
         return true;
     }
     var expected = telexSequenceForChar(currentChar);
-    if (typeof expected === 'string' && expected.length > 1) {
-        if (keychar === expected.charAt(telexProgress.length)) {
-            telexProgress += keychar;
-            if (telexProgress.length < expected.length) {
-                return true;
-            }
-            telexProgress = "";
-            if (showKeyboard) {
-                var thisE2 = new keyboardElement(currentChar);
-                thisE2.turnOff();
-            }
-            if (currentPos == fullText.length - 1) {
-                doTheEnd();
-                return true;
-            }
-            if (currentPos < fullText.length - 1) {
-                var nextChar2 = fullText[currentPos + 1];
-                if (showKeyboard) {
-                    var nextE2 = new keyboardElement(nextChar2);
-                    nextE2.turnOn();
-                }
-                if (!isCombined(nextChar2)) {
-                    $("#form1").off("keyup", "#tb1");
-                    $("#form1").on("keypress", "#tb1", keyPressed);
-                }
-            }
-            moveCursor(currentPos + 1);
-            currentChar = fullText[currentPos + 1];
-            currentPos++;
+    if (rawKey.toLowerCase() === expected.charAt(telexProgress)) {
+        if (telexProgress === 0) {
+            telexUppercase = rawKey === rawKey.toUpperCase();
+        }
+        telexProgress++;
+        if (telexProgress < expected.length) {
             return true;
         }
-        telexProgress = "";
+        return scoreTelexInput(telexUppercase === (currentChar === currentChar.toUpperCase()), 1);
     }
-    if (rawkeychar == '[not_yet_defined]') {
-		combinedChar = true;
-		return true;
-	}
-	if (combinedCharWait) {
-		combinedCharWait = false;
-		return true;
-	}
-	var currentText = $('#tb1').val();
-    if (currentText.length <= currentPos) {
-        // IME is still composing; no new character committed yet.
+    if (rawKey === ' ' && !countMistypedSpaces) {
+        $('#tb1').val($('#tb1').val().replace(/ $/, ''));
         return true;
     }
-	var lastChar = currentText.substring(currentText.length - 1);
-    if (isCompositionInProgress(lastChar, currentChar)) {
-        return true;
-    }
-    if (lastChar == currentChar)
-	// && ((currentChar.toUpperCase() == currentChar && e.shiftKey) || (currentChar.toUpperCase() != currentChar)))
-	{
-        if (showKeyboard) {
-			var thisE = new keyboardElement(currentChar);
-			thisE.turnOff();
-		}
-		if (currentPos == fullText.length - 1) { // END.
-            doTheEnd();
-			return true;
-		}
-		if (currentPos < fullText.length - 1) {
-			var nextChar = fullText[currentPos + 1];
-            if (showKeyboard) {
-				var nextE = new keyboardElement(nextChar);
-				nextE.turnOn();
-			}
-			if (!isCombined(nextChar)) { // If next char is not combined char.
-				$("#form1").off("keyup", "#tb1");
-				$("#form1").on("keypress", "#tb1", keyPressed);
-			}
-		}
-        combinedChar = false;
-        telexProgress = "";
-		moveCursor(currentPos + 1);
-		currentChar = fullText[currentPos + 1];
-		currentPos++;
-		return true;
-	} else {
-        combinedChar = false;
-        telexProgress = "";
-        mistakes++;
-		var tbval = $('#tb1').val();
-		$('#tb1').val(tbval.substring(0, currentPos));
-        if (!continuousType) {
-            return false;
-        }
-        // Continuous typing: advance past wrong combined character.
-        if (currentPos === fullText.length - 1) {
-            doTheEnd();
-            return true;
-        }
-        var nextCharCT = fullText[currentPos + 1];
-        if (showKeyboard) {
-            var curElemCT = new keyboardElement(currentChar);
-            curElemCT.turnOff();
-            var nextElemCT = new keyboardElement(nextCharCT);
-            nextElemCT.turnOn();
-        }
-        if (!isCombined(nextCharCT)) {
-            $("#form1").off("keyup", "#tb1");
-            $("#form1").on("keypress", "#tb1", keyPressed);
-        }
-        moveCursor(currentPos + 1);
-        currentChar = fullText[currentPos + 1];
-        currentPos++;
-        return true;
-	}
+    return scoreTelexInput(false, 1);
 }
 
 /**
  * Process keyupFirst.
- * @param {string} event Type of event.
- * @returns {bolean} The event.
+ * @returns {boolean} Whether to allow the event.
  */
-function keyupFirst(event) {
-	$("#form1").off("keyup", "#tb1", keyupFirst);
-	$("#form1").on("keyup", "#tb1", keyupCombined);
-	return false;
+function keyupFirst() {
+    $('#form1').off('keyup', '#tb1', keyupFirst).on('keyup', '#tb1', keyupCombined);
+    return true;
 }
 
 /**
@@ -349,18 +303,12 @@ function keyboardElement(ltr) {
     this.shiftleft = false;
     this.shiftright = false;
     this.alt = false;
-    this.accent = false;
-    // Phpcs:ignore
-    if (isLetter(ltr)) { // Set specified shift key for right or left.
-        if (ltr.match(/[ĂÂÊÔĐQWERTASDFGZXCVB]/)) {
-            this.shiftright = true;
-        } else if (ltr.match(/[ƯƠYUIOP|HJKL:_+"NM<>?]/)) {
-            this.shiftleft = true;
-        } else if (ltr.match(/[~!@#$%]/)) {
-            this.shiftright = true;
-        } else if (ltr.match(/[\^&*()_+{}|:"<>?]/)) {
-            this.shiftleft = true;
-        }
+    this.requiresExactCharacter = true;
+    var key = isCombined(ltr) && ltr === ltr.toUpperCase() ? normalizeVietnameseBaseChar(ltr).toUpperCase() : ltr;
+    if (/[QWERTASDFGZXCVB~!@#$%]/.test(key)) {
+        this.shiftright = true;
+    } else if (/[YUIOPHJKLNM^&*()_+{}|:"<>?]/.test(key)) {
+        this.shiftleft = true;
     }
     this.turnOn = function() {
         if (isLetter(this.chr)) {
@@ -386,7 +334,7 @@ function keyboardElement(ltr) {
     this.turnOff = function() {
         if (isLetter(this.chr)) {
             // Phpcs:ignore
-            if (this.chr.match(/[asdfjkl;]/i)) {
+            if (normalizeVietnameseBaseChar(this.chr).match(/[asdfjkl;]/i)) {
                 document.getElementById(getKeyID(this.chr)).className = "finger" + thenFinger(this.chr.toLowerCase());
             } else {
                 document.getElementById(getKeyID(this.chr)).className = "normal";
@@ -419,16 +367,16 @@ function thenFinger(tCrka) {
     if (tCrka === ' ') {
         return 5; // Highlight the spacebar.
         // phpcs:ignore
-    } else if (tCrka.match(/[`~1!'"qaăâ;:đ0)zp\[{/?\-_\]}₫ươ=+\\|]/i)) {
+    } else if (tCrka.match(/[`~1!'"qa;:0)zp\[{/?\-_\]}₫=+\\|]/i)) {
         return 4; // Highlight the correct key above in red.
         // phpcs:ignore
-    } else if (tCrka.match(/[2@slwx.>oq̣9(]/i)) {
+    } else if (tCrka.match(/[2@slwx.>oq9(]/i)) {
         return 3; // Highlight the correct key above in green.
         // phpcs:ignore
-    } else if (tCrka.match(/[ê3#,<ediḱ8*c]/i)) {
+    } else if (tCrka.match(/[3#,<edik8*c]/i)) {
         return 2; // Highlight the correct key above in yellow.
         // phpcs:ignore
-    } else if (tCrka.match(/[ô4$vrjnuk5̀%ỷ6^fb̃7&tghm]/i)) {
+    } else if (tCrka.match(/[4$vrjnuk5%y6^fb7&tghm]/i)) {
         return 1; // Highlight the correct key above in blue.
     } else {
         return 6; // Do not change any highlight.
@@ -474,11 +422,9 @@ function getKeyID(tCrka) {
         return "jkey9";
     } else if (tCrka === ')' || tCrka === 'đ') {
         return "jkey0";
-    } else if (tCrka === '-' || tCrka === '_') {
-        return "jkeyminus";
-    } else if (tCrka === '[' || tCrka === '{' || tCrka === 'ư') {
+    } else if (tCrka === '[' || tCrka === '{') {
         return "jkeybracketl";
-    } else if (tCrka === ']' || tCrka === '}' || tCrka === 'ơ') {
+    } else if (tCrka === ']' || tCrka === '}') {
         return "jkeybracketr";
     } else if (tCrka === ';' || tCrka === ':') {
         return "jkeysemicolon";

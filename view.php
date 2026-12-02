@@ -323,7 +323,7 @@ if ($mootyper->lesson != null) {
         }
         $keyboardjs = keyboards::get_instance_layout_js_file($mootyper->layout);
         $assetversion = (string)$CFG->version;
-        $typercache = '20260929a';
+        $typercache = '20261129b';
         // 20260320 For Korean(KRV7) layout, append a dedicated cache-bust token so stale layout
         // scripts (which only had onset highlighting) are replaced immediately.
         $iskoreanv7layout = (strpos($keyboardjs, 'Korean(KRV7)') !== false)
@@ -332,11 +332,24 @@ if ($mootyper->lesson != null) {
         $ishindiv5layout = (strpos($keyboardjs, 'Hindi(HIV5)') !== false);
         $isjapanesev7layout = (strpos($keyboardjs, 'Japanese(JPV7)') !== false);
         $isazcv5layout = (strpos($keyboardjs, 'AzerbaijaniCyrillic(AZCV5)') !== false);
+        $islatamspanishlayout = (strpos($keyboardjs, 'EspanolLatinAmerica(V5)') !== false)
+            || (strpos($keyboardjs, 'EspanolLatinAmericaWKeypad(V6)') !== false);
+        $isczechv5layout = (strpos($keyboardjs, 'Czech(V5)') !== false);
+        $isuyghurltv5layout = (strpos($keyboardjs, 'Uyghur(UG_LTV5)') !== false);
+        $isvietnamesevnilayout = (strpos($keyboardjs, 'Vietnamese(VNIV5)') !== false);
+        $isvietnamesetelexlayout = (strpos($keyboardjs, 'Vietnamese(VNTelexV5)') !== false);
         $kbcache = $iskoreanv7layout ? '&knv7kb=20260320a' : '';
         $hindicache = $ishindiv5layout ? '&hiv5kb=20260423a' : '';
         $jpcache = $isjapanesev7layout ? '&jpv7kb=20260730c' : '';
         $azcv5cache = $isazcv5layout ? '&azcv5kb=20260927b' : '';
-        $keyboardsrc = $keyboardjs . '?v=' . $assetversion . $kbcache . $hindicache . $jpcache . $azcv5cache;
+        $latamspanishcache = $islatamspanishlayout ? '&latamkb=20261129a' : '';
+        $czechv5cache = $isczechv5layout ? '&czv5kb=20261129a' : '';
+        $uyghurltv5cache = $isuyghurltv5layout ? '&ugltv5kb=20261129a' : '';
+        $vietnamesevnicache = $isvietnamesevnilayout ? '&vniv5kb=20261129a' : '';
+        $vietnamesetelexcache = $isvietnamesetelexlayout ? '&vntelexv5kb=20261129a' : '';
+        $keyboardsrc = $keyboardjs . '?v=' . $assetversion
+            . $kbcache . $hindicache . $jpcache . $azcv5cache . $latamspanishcache . $czechv5cache . $uyghurltv5cache
+            . $vietnamesevnicache . $vietnamesetelexcache;
         echo '<script type="text/javascript" src="' . $keyboardsrc . '"></script>';
         // 20241118 If using Amharic(ETV7), Korean(KRV7), or Japanese(JPV7)
         // keyboard layouts, use dedicated typer JS files; otherwise use typer.js.
@@ -473,14 +486,12 @@ if ($mootyper->lesson != null) {
                 })();
             </script>';
             echo '<style>
-                .txtBlack {
-                    color: ' . $color5 . ';
+                #texttoenter.mootyper-dictation .txtBlack:not(.txtGreen):not(.txtRed),
+                #texttoenter.mootyper-dictation .txtBlue:not(.txtGreen):not(.txtRed) {
+                    color: transparent;
+                    text-shadow: none;
                 }
-                .txtBlue {
-                    color: ' . $color5 . ';
-                    background-color: ' . $color5 . ';
-                }
-                .txtRed {
+                #texttoenter.mootyper-dictation .txtRed {
                     background-color: ' . $color6 . ';
                 }
             </style>';
@@ -646,7 +657,8 @@ if ($mootyper->lesson != null) {
     </div>
 </div>
 
-<div style="float: left;">
+<!-- Keep mistake details out of the floated typing panel's width calculation. -->
+<div style="clear: both; contain: inline-size; overflow-wrap: anywhere; text-align: start;">
     <strong><?php echo get_string('mistakedetails', 'mootyper'); // phpcs:ignore ?></strong><span id="jsDetailMistake"></span>
 </div>
 
@@ -661,7 +673,8 @@ if ($mootyper->lesson != null) {
         <?php // phpcs:ignore moodle.Commenting.MissingDocblock.File
         // JPV7 display helper: show furigana as ruby annotations above typing text.
         // Typing/scoring still uses base text only (rt/rp removed during normalization below).
-        if (!empty($isjapanesekeyboard) && preg_match('/<\s*ruby\b|&lt;\s*ruby\b/i', $texttoenter)) {
+        if (empty($exercise->dictationdata) && !empty($isjapanesekeyboard)
+                && preg_match('/<\s*ruby\b|&lt;\s*ruby\b/i', $texttoenter)) {
             $rubydisplay = str_replace('\\n', "\n", $texttoenter);
             $rubydisplay = html_entity_decode($rubydisplay, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $rubydisplay = str_replace(['<br>', '<br/>', '<br />'], "\n", $rubydisplay);
@@ -674,12 +687,12 @@ if ($mootyper->lesson != null) {
                 echo '<div style="float: left; width: 100%;" id="texttoenterhint">' . $rubydisplay . '</div>';
             }
         }
-        ?>
-        <?php if (!empty($isjapanesekeyboard)) { // phpcs:ignore moodle.Commenting.MissingDocblock.File ?>
-    <div style="float: left; width: 100%;" id="expectedcharhint">Expected now: </div>
-        <?php } // phpcs:ignore moodle.Commenting.MissingDocblock.File ?>
-<div style="float: left; padding-bottom: 10px;" id="texttoenter"></div><br />
-        <?php // phpcs:ignore
+        if (empty($exercise->dictationdata) && !empty($isjapanesekeyboard)) {
+            echo '<div style="float: left; width: 100%;" id="expectedcharhint">Expected now: </div>';
+        }
+        $dictationclass = !empty($exercise->dictationdata) ? 'mootyper-dictation' : '';
+        echo '<div style="float: left; padding-bottom: 10px;" id="texttoenter" class="' . $dictationclass . '"></div><br />';
+
         if ($mootyper->showkeyboard) {
             $displaynone = false;
         } else {

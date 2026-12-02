@@ -37,59 +37,18 @@ function keyupFirst(event) {
  * @param {string} ltr The current letter.
  */
 function keyboardElement(ltr) {
-    this.chr = ltr.toLowerCase();
-    this.shiftleft = false;
-    this.shiftright = false;
-    this.alt = false;
-    this.accent = false;
-
-        // Phpcs:ignore
-    if (ltr.match(/[ƯƠÔYUIOP|HJKL:~_+"NM<>?]/)) {
-        this.shiftleft = true;
-        this.alt = false;
-        this.accent = false;
-        // Phpcs:ignore
-    } else if (ltr.match(/[ĂÂÊĐQWERTASDFGZXCVB]/)) {
-        this.shiftright = true;
-        this.alt = false;
-        this.accent = false;
-
-    // Phpcs:ignore
-    } else if (ltr.match(/[!@#$%]/i)) {
-        this.shiftright = true;
-        this.alt = true;
-        // Phpcs:ignore
-    } else if (ltr.match(/[^&*(){}]/)) {
-        this.shiftleft = true;
-        this.alt = true;
-        // Phpcs:ignore
-    } else if (ltr.match(/[`ăâêộ̀̉̃́đ-₫\\;',./]/)) {
-        this.shiftleft = false;
-        this.shiftright = false;
-        this.alt = false;
-        this.accent = false;
-
-
-        // Phpcs:ignore
-    } else if (ltr.match(/[1234567890=[\]]/i)) {
-        this.shiftleft = false;
-        this.shiftright = false;
-        this.alt = true;
-        // Phpcs:ignore
-    } else if (ltr.match(/[^&*()]/i)) {
-        this.shiftleft = true;
-        this.alt = true;
-        this.tilde = false;
-    } else if (ltr.match(/[!@#$%]/i)) {
-        this.shiftright = true;
-        this.alt = true;
-        this.tilde = false;
-    } else {
-        this.shiftleft = false;
-        this.shiftright = false;
-        this.alt = false;
-        this.tilde = false;
-    }
+    // Remove only the tone for the base-key hint: ắ uses ă, not a.
+    const decomposed = ltr.normalize('NFD');
+    const tonemark = /[\u0300\u0301\u0303\u0309\u0323]/;
+    const tone = decomposed.length > 1 ? decomposed.match(tonemark) : null;
+    const base = tone ? decomposed.replace(tonemark, '').normalize('NFC') : ltr;
+    const tonekey = tone ? document.getElementById(getKeyID(tone[0])) : null;
+    this.chr = base.toLowerCase();
+    this.shiftleft = /[ƯƠYUIOP|HJKL:_+"NM<>?^&*(){}]/.test(base);
+    this.shiftright = /[ĂÂÊÔĐQWERTASDFGZXCVB~!@#$%]/.test(base);
+    this.alt = /[0-9=[\]{}!@#$%^&*()]/.test(base);
+    // The same physical key can produce a digit, a Vietnamese letter, or a tone mark.
+    this.requiresExactCharacter = true;
 
     // Highlight the next character to type.
     this.turnOn = function() {
@@ -99,6 +58,9 @@ function keyboardElement(ltr) {
             document.getElementById(getKeyID(this.chr)).className = "nextSpace";
         } else {
             document.getElementById(getKeyID(this.chr)).className = "next" + thenFinger(this.chr.toLowerCase());
+        }
+        if (tonekey) {
+            tonekey.className = "next" + thenFinger(tone[0]);
         }
         if (this.chr === '\n' || this.chr === '\r\n' || this.chr === '\n\r' || this.chr === '\r') {
             document.getElementById('jkeyenter').className = "next4";
@@ -121,6 +83,9 @@ function keyboardElement(ltr) {
                 document.getElementById(getKeyID(this.chr)).className = "finger" + thenFinger(this.chr.toLowerCase());
             } else {
                 document.getElementById(getKeyID(this.chr)).className = "normal";
+            }
+            if (tonekey) {
+                tonekey.className = "normal";
             }
         } else {
             document.getElementById(getKeyID(this.chr)).className = "normal";

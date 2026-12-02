@@ -11,17 +11,20 @@ kind of imposible)...or if the exercise took more than 10
 minutes to complete...so this is to warn a teacher about a
 potential cheater..."
 
-Lessons - A selection of example lessons, are
-included. If you choose not to use them, you can delete
-them before triggering the installation, or you can
-delete them after the installation is completed. Lessons
-can be completed in lesson mode, practice mode or exam mode.
+Lessons - A selection of example lessons is included.
+A new installation adds only one starter lesson. An admin
+chooses which of the others to install on the Import
+lesson / KB layout page, and can delete any of them later.
+Lessons can be completed in lesson mode, practice mode or
+exam mode.
 
 Keyboard Layouts - A selection of keyboard layouts
-are included. You can create your own and have it included
-by bumping the version number, then upgrading. Keyboard
-visualization during lessons is optional. An admin can
-delete unwanted keyboard layouts at any time.
+is included. A new installation adds only English(USV5).
+An admin chooses which others to install on the Import
+lesson / KB layout page. You can create your own, put its
+files in the layouts folder and install it on that page.
+Keyboard visualization during lessons is optional. An admin
+can delete unwanted keyboard layouts at any time.
 
 After the V4.2.2 upgrade, any old MooTyper using, Whole grades,
 will need to be edited and then saved. No need to make any
@@ -58,13 +61,7 @@ sending an email, leave a comment at
 
 GitHub issue to MooTyper ticket mapping table:
 GitHub # | GitHub issue title | MooTyper ticket | Upgrade status | Notes
-115 | Bug: Accent letters not working in German layout | MooTyper_1466 | pending-triage | Confidence: High. Rationale: Tracked as
-20231026 MooTyper_1466 - Bug: Accent letters not working in German layout #115.
 
-20170704 MooTyper_1465 - Special characters not working for swiss french in mac #42.
-20180315 MooTyper_1468 - Spanish accent marks not working on Linux or Mac #57 nor Chromebooks #130.
-    2026041011 Connectivity restored; Linux validation can proceed on Raspberry Pi host
-        10.0.6.58 via VNC. Mac/Chromebook runtime checks remain pending.
 20200521 MooTyper_438 - move contents of the csvexport.php file into gview.php file.
 20200521 MooTyper_436 - Lesson import request to change to file upload.
 20200521 MooTyper_447 - Investigate using Atto for text to type.
@@ -80,37 +77,18 @@ GitHub # | GitHub issue title | MooTyper ticket | Upgrade status | Notes
 20200607 MooTyper_495 - Need to verify backup as it appears to be broken.
 20200629 MooTyper_556 - eins.php when dropdown shows Visible to Only me need to hide Can
     edit Any teacher in course.
-20200801 MooTyper_587 - Czech(V5) keyboard layout will not correctly type all characters.
-    2026032123 Verified code present: Czech(V5).php/.js files exist; full character-coverage
-        validation is still a manual typing check.
 20200812 MooTyper_590 - mootyper_scale_used and mootyper_scale_used_anywhere not implemented correctly.
 
-20210318 MooTyper_685 - Need Thai(THV5) keyboard layout.
-20210318 MooTyper_688 - Need Uyghur(UG_LTV5) keyboard layout.
-    2026032121 Verified not fixed: no Uyghur(UG_LTV5) layout files are present;
-        current repo contains Uyghur(V4).php/.js only.
-    2026093001 Copilot Pro+ created the two needed files but will need to do manual testing.
-        Files: Uyghur(UG_LTV5).js and Uyghur(UG_LTV5).php
-    2026100101 Manual testing fails when trying to complete the first exercise at:
-        https://drachels.net/moodledev/mod/mootyper/view.php?id=9919. Lower case types the
-        top row correctly both when my desktop is set to use ENG (US) or to use Uyghur, but
-        neither one can type even the first character of the top row upper case. The needed
-        shift right is never highlighted.
-20210318 MooTyper_689 - Need Vietnamese(VIV5) keyboard layout.
-    2026032122 Verified fixed for layout availability: Vietnamese(VNIV5).php/.js are present,
-        and Vietnamese(VNTelexV5).php/.js also exist for Telex-style input; additional multimode
-        behavior requests remain tracked under MooTyper_1335.
+
 20210325 MooTyper_650 - Page reload when Continue is showing wipes out current results.
 20201106 MooTyper_651 - suspicion from attempts table should be added to the grades table.
 20210327 MooTyper_693 - lessonname and exercisename fields are too large.
 20210418 MooTyper_702 - Tower 1 ansible playbook upgrading MooTyper gave missing string error.
-20210506 MooTyper_713 - Need to modify import to allow/disallow adding lessons/keyboards.
 20210509 MooTyper_717 - See about making a BS4 based keyboard layout.
 20211005 MooTyper_754 - New capability request for cron to periodically remove grades.
 20220405 MooTyper_837 - Exercise X of X in view.php needs to be changed to a function.
 20220723 MooTyper_826 - The Moodle Mobile app is not supported.
 20220816 MooTyper_909 - In MooTyper in 10.0.6.136/moodle400 generates two grade_grade entries for each user.
-20230119 MooTyper_994 - Make install of lessons optional during an upgrade.
 20230302 MooTyper_988 - Need a new graph class to do the actual graph for owngrades.php and gview.php.
 20230720 MooTyper_1060 - Completion field null/not null status needs to be checked.
 20230928 MooTyper_1082 - Need to implement automatic attempts removal for old data. WAITING
@@ -135,7 +113,6 @@ GitHub # | GitHub issue title | MooTyper ticket | Upgrade status | Notes
         mootyper_attempts.inprogress + latest mootyper_checks.checktime as the inactivity
         signal, close matched attempts (set inprogress=0), delete related checks, process in
         bounded batches, and expose enable/timeout/batch settings with mtrace counts.
-20231026 MooTyper_1466 - Bug: Accent letters not working in German layout #115
 20231106 MooTyper_1112 - English to Hebrew lessons. See ticket. WAITING
 20240111 MooTyper_1168 - Deleting a MooTyper instance seems to leave some items undeleted.
     2026032108 Verified not fixed per tracker evidence: prior testing reported leftover
@@ -153,7 +130,6 @@ GitHub # | GitHub issue title | MooTyper ticket | Upgrade status | Notes
 20250206 MooTyper_1367 - Trying to add help buttons to non-existent form elements.
 20251118 MooTyper_1385 - Feature Request: Allow teachers to customize CSS class colors (finger1, finger2,
     finger3, finger4) #131.
-20251122 MooTyper_1387 - Using Amharic in Opera - Mistake details widens the page w/each mistake.
 20260322 MooTyper_1450 - Need to check all the KB layout *.js files for code style errors.
     2026073006 Quick ESLint scan of layouts/*.js found 1018 issues
         (711 errors, 307 warnings) across 69 files; defer cleanup until it can be
@@ -163,10 +139,263 @@ GitHub # | GitHub issue title | MooTyper ticket | Upgrade status | Notes
         camelcase (139), complexity (79), and no-useless-escape (77); keep resolving
         in staged layout batches before marking as being tested.
 
+
+
 Moodle Versions
 ===============
 === 5.3.0 === pending
-
+20170704 MooTyper_1465bt - Special characters not working for swiss french in mac #42.
+    2026112801 Moved from Deferred. No Mac available, so macOS dead-key (^ then e = ê) and
+        Option-key input were replayed in Chromium (native IME composition via CDP) and
+        Firefox, plus the macOS Safari event order, against typer.js with French(FRV5).
+        Correctly typed accented letters were already accepted (compositionupdate/compositionend
+        handling), so the original report no longer reproduces.
+    2026112802 Fixed mistakes not being counted on macOS when a dead key produced the wrong
+        letter (for example â instead of ê): the letter arrives only via compositionend with no
+        keypress and was silently ignored. Also ignore the duplicate keypress older Safari
+        sends after compositionend, and stop the physical-key fallback from accepting an
+        accent variant (plain e for ê, or ê for e) on all platforms. Combined-character
+        (keyup) layouts such as Vietnamese keep their existing handling.
+        Bumped the typer.js cache-bust token so browsers load the new script.
+        Files: js/typer.js, view.php.
+20180315 MooTyper_1468bt - Spanish accent marks not working on Linux or Mac #57 nor Chromebooks #130.
+    2026041011 Connectivity restored; Linux validation can proceed on Raspberry Pi host
+        10.0.6.58 via VNC. Mac/Chromebook runtime checks remain pending.
+    2026112905 Reproduced a typing failure in EspanolLatinAmerica(V5): highlighting an accented
+        vowel referenced a missing key. The keypad variant highlighted a bracket key instead.
+        Both now use the displayed acute/diaeresis key. Added a cache token for these layouts
+        and Behat coverage for the highlight and accented-vowel progression.
+    2026112906 All four Spanish layouts accepted áéíóú, ÁÉÍÓÚ, üÜ and ñÑ using Linux OS-level
+        keystrokes in Chromium and Firefox, including Firefox composition without keypress.
+        No changes were needed in typer.js. macOS and ChromeOS still need device confirmation.
+        Files: layouts/EspanolLatinAmerica(V5).js, layouts/EspanolLatinAmericaWKeypad(V6).js,
+        view.php, tests/behat/layout_input_harness.feature.
+20200801 MooTyper_587bt - Czech(V5) keyboard layout will not correctly type all characters.
+    2026032123 Verified code present: Czech(V5).php/.js files exist; full character-coverage
+        validation is still a manual typing check.
+    2026112907 Reproduced missing-key errors for ď, ň, ť and ó. Czech(V5) now highlights
+        the dead key and base letter for composed letters, including accented capitals, and
+        keeps dedicated lowercase keys such as ě and ů. Corrected the standalone ˇ and ¨ hints.
+    2026112908 Verified a 116-character exercise with Linux Czech QWERTZ keystrokes in Chromium
+        and Firefox, including all 15 accented Czech letters in both cases. Added a Behat
+        regression for dead-key highlighting and exercise completion.
+        Files: layouts/Czech(V5).js, view.php, tests/behat/layout_input_harness.feature.
+20210318 MooTyper_685bt - Need Thai(THV5) keyboard layout.
+    20260120 Created the two needed files.
+20210318 MooTyper_688bt - Need Uyghur(UG_LTV5) keyboard layout.
+    2026032121 Verified not fixed: no Uyghur(UG_LTV5) layout files are present;
+        current repo contains Uyghur(V4).php/.js only.
+    2026093001 Copilot Pro+ created the two needed files but will need to do manual testing.
+        Files: Uyghur(UG_LTV5).js and Uyghur(UG_LTV5).php
+    2026100101 Manual testing fails when trying to complete the first exercise at:
+        https://drachels.net/moodledev/mod/mootyper/view.php?id=9919. Lower case types the
+        top row correctly both when my desktop is set to use ENG (US) or to use Uyghur, but
+        neither one can type even the first character of the top row upper case. The needed
+        shift right is never highlighted.
+    2026112909 The recorded Shift failure did not reproduce in Chromium or Firefox. Replayed
+        all four bundled exercises with simulated input in both LTR and RTL keyboard views.
+        The original number row passed with Linux US input; the Linux Uyghur XKB keymap needs
+        — in place of _ on that row, and › and ‹ in place of > and < on the bottom row.
+    2026112910 Fixed missing-key errors when highlighting —, › and ‹. Added a cache token and
+        Behat coverage for the Shift hint after Enter and the Linux punctuation. Existing
+        lessons still require the exact symbols in the exercise text.
+        Files: layouts/Uyghur(UG_LTV5).js, view.php, tests/behat/layout_input_harness.feature.
+20210318 MooTyper_689bt - Need Vietnamese(VNIV5) keyboard layout.
+    2026032122 Verified fixed for layout availability: Vietnamese(VNIV5).php/.js are present,
+        and Vietnamese(VNTelexV5).php/.js also exist for Telex-style input; see MooTyper_1335.
+    2026112911 Confirmed VNIV5 is installed and exercised it in Moodle. Fixed incorrect Shift
+        and AltGr hints and missing-key errors when highlighting toned vowels. The layout now
+        highlights the vowel and its tone key (for example ă and the acute key for ắ). It
+        requires the exact character instead of accepting a different output from the same
+        physical key. Telex behavior was not changed.
+    2026112912 Added Behat coverage for modifier and tone hints, same-key rejection, and
+        exercise completion with simulated input. The scenario passed (29 steps).
+        Files: layouts/Vietnamese(VNIV5).js, js/typer.js, view.php,
+        tests/behat/layout_input_harness.feature.
+20210506 MooTyper_713bt - Need to modify import to allow/disallow adding lessons/keyboards.
+    2026120101 Admins now choose what is installed. Opening Import lesson / KB layout no longer
+        installs anything; it lists the new lessons and keyboard layouts in the MooTyper folders
+        with a checkbox each, a language prefix filter (comma-separated prefixes such as
+        EN, English) and Select all shown, and installs only what is
+        selected after Import selected is clicked. The page is in Site administration >
+        Plugins > Activity modules > MooTyper as well as in the activity menu, and is admin
+        only, including direct links (it previously checked only mod/mootyper:aftersetup).
+        Lesson files whose installed lesson differs are listed separately, unselected, with a
+        warning that updating changes every activity using the lesson. A lesson with more
+        exercises than its file is never offered for update. Database access now uses
+        parameters instead of building SQL strings.
+    2026120102 Deleting a lesson (lsnexrem.php) or keyboard layout (klrem.php) still deletes its
+        files and now records the name in the new mootyper_removed table. When an upgrade
+        restores the files, those items appear under Previously removed, collapsed and never
+        selected, so they are not added back by accident. Installing one again clears the
+        record. Items deleted before 5.3.0 were not recorded and show as new.
+        Added classes/local/catalog.php for listing, installing and updating lessons and
+        layouts, and amd/src/lsnimport.js for the filter and select-all.
+        Behat import_lesson.feature and import_keyboard_layouts.feature now test the page;
+        PHPUnit tests/local/catalog_test.php tests the catalog.
+        Files: lsnimport.php, klrem.php, lsnexrem.php, settings.php, classes/local/catalog.php,
+        classes/local/keyboards.php, classes/event/lesson_imported.php,
+        classes/event/layout_imported.php, amd/src/lsnimport.js, amd/build/lsnimport.min.js,
+        db/install.xml, db/upgrade.php, version.php, lang/en/mootyper.php,
+        tests/local/catalog_test.php, tests/behat/import_lesson.feature,
+        tests/behat/import_keyboard_layouts.feature, tests/behat/behat_mod_mootyper.php.
+20230119 MooTyper_994bt - Make install of lessons and keyboard layouts optional during an upgrade.
+    2026120103 A new site installs only the English(USV5) keyboard layout and the
+        EN_Lesson_01_asdfjkl; lesson, and sets English(USV5) as the default layout. Before,
+        all 582 lessons and 72 layouts were installed. Upgrades install nothing. After an
+        upgrade, if new or changed lessons or layouts are available, a notice gives the
+        counts and links to Import lesson / KB layout.
+        Behat scenarios that need other layouts or lessons now install them first.
+        Files: db/install.php, db/upgrade.php, classes/local/catalog.php, lang/en/mootyper.php,
+        tests/behat/layout_input_harness.feature, tests/behat/test_dev.feature,
+        tests/behat/basic.feature, tests/behat/behat_mod_mootyper.php.
+20231026 MooTyper_1466bt - Bug: Accent letters not working in German layout #115.
+    2026112901 Moved from Deferred. Replayed "ê é è" plus other dead-key vowels (à ò ù ì á ó í ú,
+        capitals) against the real typer.js on all four German layouts using Windows/Linux,
+        Chrome, Firefox, Safari and older Safari event orders. typer.js accepted the input; the
+        failures were in the layout files, where highlighting a letter with no matching key
+        threw "Cannot set properties of null" and stopped typing at that letter.
+    2026112902 GermanWKeypad(V6)-icons.js still had the pre-2023 code: é è É È, á à ò ù ì ú and
+        capitals crashed, and it referenced missing keys jkeyù and jkeyumlaut (no ¨ key on a
+        German keyboard). German(V5).js and German(V5)-icons.js typed ê é è but crashed on
+        à ò ù ì ú and capitals. German(SwissV5).js crashed on á ó í ú ò ù ì and capitals, and
+        referenced missing keys jkeyù and jkeyequal.
+    2026112903 Fixed all four layouts: ^ + vowel highlights jkeypow, ´ + vowel jkeyaccent and
+        ` (Shift+´) + vowel jkeyaccent with left Shift. Swiss uses AltGr+' (jkeyapostrophe) for
+        ´, Shift+^ (jkeypow) for ` and AltGr+^ for ~; Swiss É È À highlight the plain vowel
+        key. Capitals add the correct Shift, and finger colours cover the new vowels.
+    2026112904 Added the Behat Scenario Outline "German dead-key accented vowels can be typed"
+        to tests/behat/layout_input_harness.feature (one row per German layout). It fails with
+        the old GermanWKeypad(V6)-icons.js and passes with the fix.
+        Files: layouts/German(V5).js, layouts/German(V5)-icons.js,
+        layouts/GermanWKeypad(V6)-icons.js, layouts/German(SwissV5).js,
+        tests/behat/layout_input_harness.feature.
+20241031 MooTyper_1335bt - Follow-up to released Vietnamese Telex input support.
+    2026112913 Fixed final-letter scoring, wrong-tone errors, and combined-letter input after
+        resuming with the keyboard hidden. Raw Telex input now requires the correct case
+        and shows the Shift hint for uppercase accented letters.
+    2026112914 Added Behat regressions for raw Telex and IME commits. Verified raw keys
+        and replayed composition events in Chromium and Firefox, including cumulative
+        and decomposed commits. Native Windows VIE TL was not retested.
+        Files: layouts/Vietnamese(VNTelexV5).js, js/typer.js, view.php,
+        tests/behat/layout_input_harness.feature, tests/behat/behat_mod_mootyper.php.
+20251122 MooTyper_1387bt - Using Amharic in Opera - Mistake details widens the page w/each mistake.
+    2026112915 Reproduced the widening in Firefox. Mistake details now wrap within the
+        typing panel without changing its width or how mistakes are scored. A Behat
+        regression verifies wrapping after 35 distinct Amharic mistakes and checks
+        the final score. Also checked wrapping in Chromium; Opera was not tested directly.
+        Files: view.php, tests/behat/layout_input_harness.feature,
+        tests/behat/behat_mod_mootyper.php.
+20260813 MooTyper_1531bt - Feature Request - Investigate using AI to create exercises.
+    2026112001 Used Copilot Pro+ to fix/enable PoodLL so that TTA works. 
+    https://drachels.net/moodledev/mod/mootyper/view.php?id=9937 Still need capability to
+    use the AI provider in a Moodle site as text creator for an exercise.
+    2026112918 Teachers can now ask the site's Moodle AI provider to draft exercise text.
+        A Generate with AI request box and button sit below the plain-text exercise field
+        on the add and edit exercise pages; the draft fills the field for review before
+        Confirm. Uses the core AI subsystem, so the AI usage policy, course AI tools setting
+        and AI request log apply. New capability mod/mootyper:aigenerate (editing teachers,
+        managers) and web service mod_mootyper_generate_exercise_text. The prompt names the
+        activity keyboard and its language. Provider errors show as a message, not an
+        exception. Fixed unclosed name inputs on eedit.php that wrapped the rest of the form
+        in one label. On moodledev, repointed the core Ollama provider to the Ollama server
+        at 10.0.6.44 with llama3.2:3b, and verified live drafts in German, French and
+        Vietnamese. PHPUnit 4 tests and Behat 42 steps pass.
+        Files: eins.php, eedit.php, version.php, db/access.php, db/services.php,
+        classes/local/ai_exercise.php, classes/external/generate_exercise_text.php,
+        amd/src/aigenerate.js, amd/build/aigenerate.min.js, lang/en/mootyper.php,
+        tests/external/generate_exercise_text_test.php, tests/behat/ai_exercise_text.feature.
+20261117 MooTyper_1582bt - Students can delete exercises on lesson and exam mode #140.
+    2026112803 Release check: owngrades.php shows students the Delete link only in Practice mode,
+        and attrem.php now blocks a student delete in Lesson or Exam mode using the stored activity
+        mode, so a crafted mtmode=2 URL is also refused (logged as grade_delete_blocked).
+        Added a Behat scenario outline confirming the grade is kept in Lesson and Exam modes and
+        deleted in Practice mode; Lesson and Exam fail against the 5.2.0 attrem.php.
+        Files: attrem.php, owngrades.php, tests/behat/behat_mod_mootyper.php,
+        tests/behat/remove_grade.feature.
+20261120 MooTyper_1583bt - Dictation display and Whole Grade fixes.
+    2026112001 Hide untyped dictation letters with transparent text while retaining the configured
+        cursor highlight; reveal correct and incorrect letters as they are typed. Suppress
+        Japanese ruby/expected-character hints during dictation.
+        Accept safe named colours such as khaki as well as hexadecimal colours.
+        Calculate Whole Grade results using grade_mootyper rather than the disabled rating
+        scale, including Exam mode, and report the combined result as a percentage of the
+        configured maximum. Existing results are not automatically recalculated.
+        Files: view.php, lib.php, gcnext.php, classes/local/results.php, tests/lib_test.php,
+        tests/behat/behat_mod_mootyper.php, tests/behat/dictation.feature.
+    2026112804 Release check: added PHPUnit coverage attributes to tests/lib_test.php and fixed
+        a multi-line condition layout in tests/behat/behat_mod_mootyper.php for Moodle code style.
+    2026112805 Updated older Behat features for Moodle 5.3: replaced the removed "I follow
+        Course 1" and "I add a ... to section" steps, switched layout_input_harness.feature
+        from Thai(V4)/Telugu(V4) to Thai(THV5)/Telugu(TEV5), and English(USV4) to English(USV5).
+        basic.feature now sets the activity options on the activity form and completes
+        exercise 1; test_dev.feature sets up and completes an Exam through the Setup page
+        (the Mode select is targeted by xpath because "mode" also matches the Edit mode switch).
+        The exercise number check now waits for Continue's asynchronous submit. The 11
+        placeholder features now check for the typing view (Mode/Lesson name) instead of
+        "Setup", because a form-created activity already has a lesson. All 40 scenarios pass.
+        Files: tests/behat/*.feature, tests/behat/behat_mod_mootyper.php.
+20261129 MooTyper_1584bt - Feature Request - Need a French(SwissV5) keyboard layout.
+    2026112916 Added the Swiss French QWERTZ layout with unshifted é, è and à; shifted ö, ü
+        and ä; and hints for AltGr and dead-key combinations. Verified import and exercise
+        completion in Behat, and typed 41 characters with the Linux Swiss French keymap in
+        both Chromium and Firefox without mistakes.
+        Files: layouts/French(SwissV5).php, layouts/French(SwissV5).js,
+        tests/behat/layout_input_harness.feature.
+    2026112917 Reconciled the layout with the Windows 11 French (Switzerland) driver. Moved
+        ¦ from the key left of Y (now < > \ only) to AltGr+1, and removed the AltGr œ/Œ from
+        the O key because Windows cannot type them. Characters shown on some keyboard photos
+        that the Windows driver cannot type were left out. Behat now also checks the ¦ and |
+        highlights; 38 steps pass.
+        Files: layouts/French(SwissV5).php, layouts/French(SwissV5).js,
+        tests/behat/layout_input_harness.feature.
+20261130 MooTyper_1585bt - Feature Request - Change klrem.php to refuse deleting layouts if they
+    are being used.
+    2026113001 Note on lesson and layout name matching: Import lesson / KB layout matches
+        lesson and layout names exactly, on purpose. A lesson file whose name matches an
+        installed lesson updates that lesson's exercises in place, which changes the text
+        behind every activity and earlier result that uses it. Giving the file a new name,
+        such as the date/time added by the Lesson export filename setting (20160807, adds
+        _YYYYMMDD_HHMMGMT), imports it as a new lesson, so old activities and their results
+        stay valid while teachers choose the new lesson for new activities. Layout rows
+        renamed by hand, or old names such as EspañolLatinAmerica(V5) that are only mapped
+        at runtime, do not match their files, so the import page adds a second row.
+        On moodledemo, layout row 26 (Telugu(V4)) had been renamed by hand to Telugu(TEV5)
+        after the import page added Telugu(TEV5) as row 103, which gave two Telugu(TEV5)
+        rows. Row 103 was deleted while 38 activities still used it; they were moved to row 26.
+    2026113002 Keyboard layout deletion now refuses to delete a layout that any MooTyper
+        activity uses. Nothing is deleted, and the page lists each activity as
+        "Course: Activity", linked to that activity's settings so the admin can choose
+        another Keyboard layout and then delete the layout again. Added
+        keyboards::get_layout_usage(). Behat (15 steps) checks the refusal, switching
+        the activity's layout, and the delete that follows; the test layout row has no
+        files, so the test cannot delete a real layout.
+        Files: klrem.php, classes/local/keyboards.php, lang/en/mootyper.php,
+        tests/behat/remove_keyboard_layout.feature, tests/behat/behat_mod_mootyper.php.
+20261130 MooTyper_1586bt - Feature Request - Need an English(USV7) keyboard layout.
+    2026113003 Added English(USV7), a rewrite of English(USV5) in the French(SwissV5) style.
+        The PHP file draws the US ANSI keyboard from one row/key table instead of hand-written
+        divs. The JS file replaces the long getKeyID if/else chain and the thenFinger regular
+        expressions with one key table giving each character's key, finger and Shift key,
+        so right Shift is shown for left-hand keys and left Shift for right-hand keys.
+        Other fixes compared with English(USV5): the left and right Fn keys no longer share
+        one id, the Enter key now returns to normal after a line ending, and an exact
+        character is required. English(USV5) is unchanged. Behat checks the highlights and
+        Shift sides, and that an exercise can be finished with no mistakes.
+        Files: layouts/English(USV7).php, layouts/English(USV7).js,
+        tests/behat/layout_input_harness.feature.
+20261130 MooTyper_1587bt - Feature Request - Need an EnglishWKeypad(USV8) keyboard layout.
+    2026113004 Added EnglishWKeypad(USV8), the English(USV7) style applied to EnglishWKeypad(USV6).
+        The main keyboard uses the English(USV7) key table. A second table adds the numeric
+        keypad, with 4, 5, 6 and + as its home keys. Digits, / * - + . and Enter light both
+        the main key and the keypad key, so the student may use either; Shift is shown for
+        the main key when it needs it. Compared with EnglishWKeypad(USV6), keypad ids are
+        CSS-safe (jkeyasteriskp instead of jkey*p, jkeyplusp instead of jkeyequalsp), the
+        repeated jkeyxxx spacer and jkeyfn ids are gone, and the Enter keys return to
+        normal after a line ending. EnglishWKeypad(USV6) is unchanged. Behat checks both
+        highlights and the keypad home keys returning to their finger colours (30 steps).
+        Files: layouts/EnglishWKeypad(USV8).php, layouts/EnglishWKeypad(USV8).js,
+        tests/behat/layout_input_harness.feature.
 
 === 5.2.0 === (Build: 2026100300)
 20210318 MooTyper_684r - Need Telugu(TEV5) keyboard layout.

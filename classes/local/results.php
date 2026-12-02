@@ -35,6 +35,31 @@ defined('MOODLE_INTERNAL') || die(); // phpcs:ignore
  */
 class results {
     /**
+     * Calculate an exercise grade using the active grading maximum.
+     *
+     * @param \stdClass $mootyper Activity settings.
+     * @param float $precision Precision percentage.
+     * @param float $wpm Words per minute.
+     * @return float|null Grade, or null when no goal or WPM is required.
+     */
+    public static function calculate_grade(\stdClass $mootyper, float $precision, float $wpm): ?float {
+        $scale = !$mootyper->assessed && $mootyper->grade_mootyper > 0
+            ? $mootyper->grade_mootyper : $mootyper->scale;
+
+        if ($mootyper->requiredgoal == 0 && $mootyper->requiredwpm > 0) {
+            return min($scale, $scale * ($wpm / $mootyper->requiredwpm));
+        } else if ($mootyper->requiredgoal > 0 && $mootyper->requiredwpm > 0) {
+            $halfscale = $scale / 2;
+            return min($scale, ($halfscale * ($precision / 100))
+                + min($halfscale, $halfscale * ($wpm / $mootyper->requiredwpm)));
+        } else if ($mootyper->requiredgoal > 0 && $mootyper->requiredwpm == 0) {
+            return min($scale, $scale * ($precision / 100));
+        }
+
+        return null;
+    }
+
+    /**
      * Get the last keystroke and check if correct.
      * @param int $mid
      */

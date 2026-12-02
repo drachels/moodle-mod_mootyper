@@ -52,7 +52,7 @@ class keyboards {
      * @param string $layoutname
      * @return string
      */
-    private static function normalize_layout_name(string $layoutname): string {
+    public static function normalize_layout_name(string $layoutname): string {
         $aliases = [
             'Korean(KNV7)' => 'Korean(KRV7)',
             'Korean(KNR7)' => 'Korean(KRV7)',
@@ -214,5 +214,23 @@ class keyboards {
             }
         }
         return "$CFG->wwwroot/mod/mootyper/layouts/$dbrec->name.js";
+    }
+
+    /**
+     * Get the MooTyper activities that use a keyboard layout.
+     *
+     * @param int $layoutid id from the mootyper_layouts table
+     * @return array activity records with id, name, course, coursename and cmid (cmid is null if missing)
+     */
+    public static function get_layout_usage(int $layoutid): array {
+        global $DB;
+        $moduleid = (int)$DB->get_field('modules', 'id', ['name' => 'mootyper']);
+        $sql = "SELECT m.id, m.name, m.course, c.fullname AS coursename, cm.id AS cmid
+                  FROM {mootyper} m
+                  JOIN {course} c ON c.id = m.course
+             LEFT JOIN {course_modules} cm ON cm.instance = m.id AND cm.module = :moduleid
+                 WHERE m.layout = :layoutid
+              ORDER BY c.fullname, m.name, m.id";
+        return array_values($DB->get_records_sql($sql, ['moduleid' => $moduleid, 'layoutid' => $layoutid]));
     }
 }

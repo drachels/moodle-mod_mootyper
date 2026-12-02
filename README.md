@@ -30,9 +30,10 @@ The MooTyper module uses javascript which is not welcome in Moodle but it is a
 requirement for the use of the module. The typing procedure cannot be done without
 the client side logic.
 
-It creates some new tables in a moodle database and inserts some sample
-typing exercises. This is all done automaticaly through the intstallation,
-but real lessons and exercises should be added by teachers afterwards.
+It creates some new tables in a moodle database. A new installation adds only
+the English(USV5) keyboard layout and one starter lesson, EN_Lesson_01_asdfjkl;.
+The other lessons and keyboard layouts included with MooTyper are installed only
+when an admin selects them (see section 5), and teachers can add their own lessons.
 
 2. INSTALLATION
 
@@ -82,6 +83,8 @@ file (with the same name and .js extension) that implements the logic of the key
 layout. If you have any mistakes in your js file the module won't work, so in
 this case try to validate your code with a tool like this...
 http://www.javascriptlint.com/online_lint.php
+Put both files in the mod/mootyper/layouts folder, then install the layout on the
+Import lesson / KB layout page (see section 5).
 
 5. SAVING YOUR OWN OR MODIFIED LESSONS
 
@@ -95,6 +98,18 @@ a completely new installation of MooTyper which meant you would lose all
 student progress and grades.
 As of version 3.1.0, MooTyper now supports Import and Export of MooTyper Lessons
 via links in the Administration block, which overcomes these limitations.
+
+As of version 5.3.0, nothing is installed or changed just by opening the
+Import lesson / KB layout page. The page is in Site administration > Plugins >
+Activity modules > MooTyper, and in the activity menu, and only admins can use it.
+It lists the lesson and keyboard layout files in the MooTyper folders that are not
+installed. Select the ones you want, using the language prefix filter if needed
+(for example `FR, French` shows French lessons and layouts), and click
+Import selected. Upgrades never install lessons or layouts; after an upgrade a
+notice says how many are available. Installed lessons whose file has changed are
+listed separately and are only updated if you select them. Lessons and layouts you
+delete are listed under Previously removed, so a later upgrade that restores their
+files does not add them back unless you choose to.
 
 6. NEW IN THIS RELEASE
 

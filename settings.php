@@ -26,6 +26,14 @@
 defined('MOODLE_INTERNAL') || die;
 use mod_mootyper\local\keyboards;
 
+// 20261201 MooTyper_713 Settings and the Import lesson / KB layout page share a MooTyper category.
+$ADMIN->add('modsettings', new admin_category(
+    'modmootyperfolder',
+    new lang_string('pluginname', 'mod_mootyper'),
+    $module->is_enabled() === false
+));
+$settings = new admin_settingpage($section, get_string('settings'), 'moodle/site:config', $module->is_enabled() === false);
+
 if ($ADMIN->fulltree) {
     // Changed to this newer format 03/10/2019.
     require_once(__DIR__ . '/lib.php');
@@ -314,3 +322,14 @@ if ($ADMIN->fulltree) {
     $setting->set_updatedcallback('theme_reset_all_caches');
     $settings->add($setting);
 }
+
+$ADMIN->add('modmootyperfolder', $settings);
+$ADMIN->add('modmootyperfolder', new admin_externalpage(
+    'mod_mootyper_lsnimport',
+    new lang_string('lsnimport', 'mod_mootyper'),
+    new moodle_url('/mod/mootyper/lsnimport.php'),
+    'moodle/site:config',
+    $module->is_enabled() === false
+));
+// The settings page has already been added to the category above.
+$settings = null;

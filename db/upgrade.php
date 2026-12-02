@@ -507,5 +507,25 @@ function xmldb_mootyper_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026072700, 'mootyper');
     }
 
+    // MooTyper_713 and MooTyper_994: remember removed lessons and layouts so they are not offered as new.
+    if ($oldversion < 2026120100) {
+        $table = new xmldb_table('mootyper_removed');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('itemtype', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('timeremoved', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('itemtype-name', XMLDB_INDEX_NOTUNIQUE, ['itemtype', 'name']);
+
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        upgrade_mod_savepoint(true, 2026120100, 'mootyper');
+    }
+
+    // Upgrades never install lessons or layouts. Tell the admin when new ones are available to choose from.
+    \mod_mootyper\local\catalog::output_upgrade_notice();
+
     return true;
 }

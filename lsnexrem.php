@@ -28,6 +28,7 @@
 
 use mod_mootyper\event\exercise_deleted;
 use mod_mootyper\event\lesson_deleted;
+use mod_mootyper\local\catalog;
 use mod_mootyper\local\lessons;
 
 // Changed to this newer format 20190301.
@@ -183,6 +184,8 @@ if ($lessonid) {
     // Delete exercises and then the lesson itself.
     $DB->delete_records('mootyper_exercises', ['lesson' => $lessonid]);
     $DB->delete_records('mootyper_lessons', ['id' => $lessonid]);
+    // 20261201 MooTyper_713 Remember the removal so an upgrade that restores the file does not offer it as new.
+    catalog::record_removed(catalog::TYPE_LESSON, $lessonname);
 
     // Refresh gradebook entries for users impacted by deleted lesson grades.
     foreach ($affectedgrades as $mootyperid => $users) {

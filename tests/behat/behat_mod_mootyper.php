@@ -175,6 +175,7 @@ class behat_mod_mootyper extends behat_base {
     }
 
     /**
+
      * Create a keyboard layout record without files and make a MooTyper use it.
      *
      * Having no files means a delete through klrem.php can never remove a real layout.

@@ -43,3 +43,25 @@ Feature: Admin chooses which bundled keyboard layouts to install
     And the field "FrenchWKeypad(FRV6)" matches value "1"
     And I press "Import selected"
     And I should see "Installed 0 lesson(s) and 4 keyboard layout(s), and updated 0 lesson(s)."
+
+  Scenario: A teacher creates a mootyper activity
+    Given the following "courses" exist:
+      | fullname | shortname | category | groupmode |
+      | Course 1 | C1 | 0 | 1 |
+    And the following "users" exist:
+      | username | firstname | lastname | email |
+      | teacher1 | Teacher | 1 | teacher1@example.com |
+    And the following "course enrolments" exist:
+      | user | course | role |
+      | teacher1 | C1 | editingteacher |
+    And I log in as "teacher1"
+    And I am on "Course 1" course homepage with editing mode on
+    # Teacher 1 adds mootyper activity.
+    And I add a "mootyper" activity to course "Course 1" section "1" and I fill the form with:
+      | Name | mootyper name |
+      | Description | A mootyper for testing |
+    And I am on the "mootyper name" "mootyper activity" page
+    Then I should see "Mode = "
+    And I should see "Lesson name = "
+    And I log out
+

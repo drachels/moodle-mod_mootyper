@@ -79,6 +79,7 @@ Feature: MooTyper unique-script layout input harness
     And I set the field "French(SwissV5)" to "1"
     And I press "Import selected"
     And I should see "Installed 0 lesson(s) and 1 keyboard layout(s), and updated 0 lesson(s)."
+
     And I am on the "Swiss French" "mootyper activity" page
     And the current mootyper uses layout "French(SwissV5)" with a tiny lesson "Behat Swiss French" containing "éöèüàä[ÉÊ¦|"
     And I log out
@@ -121,6 +122,7 @@ Feature: MooTyper unique-script layout input harness
     And I set the field "English(USV7)" to "1"
     And I press "Import selected"
     And I should see "Installed 0 lesson(s) and 1 keyboard layout(s), and updated 0 lesson(s)."
+
     And I am on the "US English" "mootyper activity" page
     And the current mootyper uses layout "English(USV7)" with a tiny lesson "Behat US English" containing "aP^|~; "
     And I log out
@@ -160,6 +162,7 @@ Feature: MooTyper unique-script layout input harness
     And I set the field "EnglishWKeypad(USV8)" to "1"
     And I press "Import selected"
     And I should see "Installed 0 lesson(s) and 1 keyboard layout(s), and updated 0 lesson(s)."
+
     And I am on the "US Keypad" "mootyper activity" page
     And the current mootyper uses layout "EnglishWKeypad(USV8)" with a tiny lesson "Behat US Keypad" containing "a5*+."
     And I log out

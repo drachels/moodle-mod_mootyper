@@ -26,9 +26,11 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->version = 2026120100; // The current module version (Date: YYYYMMDDXX).
+
 $plugin->requires = 2024100700; // Requires Moodle 4.5.
 $plugin->cron = 60; // Period for cron to check this module (secs).
 $plugin->component = 'mod_mootyper';
 $plugin->maturity = MATURITY_STABLE;
 $plugin->release = '5.3.0 (Build: 2026120100)';
+
 $plugin->supported = [405, 503];

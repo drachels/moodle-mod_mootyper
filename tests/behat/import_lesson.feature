@@ -51,3 +51,16 @@ Feature: Admin chooses which bundled lessons to install
     When I open the mootyper import page from "Lesson import"
     Then I should see "You do not have permission to view the page you attempted to access!"
     And I should not see "Import selected"
+
+  Scenario: A teacher creates a mootyper activity
+    Given I log in as "teacher1"
+    And I am on "Course 1" course homepage with editing mode on
+    # Teacher 1 adds mootyper activity.
+    And I add a "mootyper" activity to course "Course 1" section "1" and I fill the form with:
+      | Name | mootyper name |
+      | Description | A mootyper for testing |
+    And I am on the "mootyper name" "mootyper activity" page
+    Then I should see "Mode = "
+    And I should see "Lesson name = "
+    And I log out
+

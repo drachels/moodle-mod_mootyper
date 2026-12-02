@@ -249,6 +249,7 @@ Moodle Versions
         Files: db/install.php, db/upgrade.php, classes/local/catalog.php, lang/en/mootyper.php,
         tests/behat/layout_input_harness.feature, tests/behat/test_dev.feature,
         tests/behat/basic.feature, tests/behat/behat_mod_mootyper.php.
+
 20231026 MooTyper_1466bt - Bug: Accent letters not working in German layout #115.
     2026112901 Moved from Deferred. Replayed "ê é è" plus other dead-key vowels (à ò ù ì á ó í ú,
         capitals) against the real typer.js on all four German layouts using Windows/Linux,

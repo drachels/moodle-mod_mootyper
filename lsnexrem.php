@@ -237,23 +237,7 @@ if ($exerciseid) {
     $DB->delete_records('mootyper_grades', (['exercise' => $exerciseid]));
 
 
-    // Initialize a counter to use for snumber replacements.
-    $count = 0;
-    // Get all the exercises left in this lesson so we can fix the snumbers if we need too.
-    $exes = lessons::get_exercises_by_lesson($lessonpo);
-    // 20241229 Adjust the snumber for each of the remaining exercises.
-    foreach ($exes as $exe) {
-        $count++;
-        // 20241229 Replace the current snumber of this exercise with the current count.
-        $exe['snumber'] = $count + 0;
-        // 20240101 Also use the snumber to update the Exercise names.
-        $exercisename = $exe['exercisename'];
-        // 20250101 Break exercisename at the first space found and keep the remainder.
-        $exercisename = (explode(" ", $exercisename, 2));
-        // 20250101 Update the Exercise name with snumber+remainder.
-        $exe['exercisename'] = str_replace('\n', "&#10;", $count . ' ' . $exercisename[1]);
-        $DB->update_record('mootyper_exercises', $exe);
-    }
+    lessons::renumber_exercises((int)$targetexercise->lesson);
     $exes = lessons::get_exercises_by_lesson($lessonpo);
     // 20241229 Had to move these into the if check to go back to the proper location.
     $webdir = $CFG->wwwroot . '/mod/mootyper/exercises.php?id=' . $id . '&lesson=' . $lessonpo;

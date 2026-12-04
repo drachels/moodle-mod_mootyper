@@ -113,6 +113,10 @@ files does not add them back unless you choose to.
 
 6. NEW IN THIS RELEASE
 
+Deleting an exercise renumbers the remaining exercises in lesson order. Exercise
+titles may be numbers only or include descriptive text; renumbering preserves
+descriptive text, including titles without an existing number prefix.
+
 There is now a new key top text color setting. This will allow you to now
 have a layout with dark colored keys, with white text, or some other light
 colored text.

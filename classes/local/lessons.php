@@ -166,6 +166,29 @@ class lessons {
     }
 
     /**
+     * Renumber remaining exercises after a deletion, preserving their title text and order.
+     *
+     * @param int $lessonid
+     */
+    public static function renumber_exercises(int $lessonid): void {
+        global $DB;
+
+        $exercises = $DB->get_records('mootyper_exercises', ['lesson' => $lessonid], 'snumber ASC, id ASC');
+        $count = 0;
+        foreach ($exercises as $exercise) {
+            $count++;
+            // Only remove an existing numeric prefix, not the first word of a custom title.
+            $title = preg_replace('/^[0-9]+(?: +|$)/', '', $exercise->exercisename);
+            $name = (string)$count . ($title !== '' ? ' ' . $title : '');
+            $DB->update_record('mootyper_exercises', (object)[
+                'id' => $exercise->id,
+                'snumber' => $count,
+                'exercisename' => str_replace('\n', "&#10;", $name),
+            ]);
+        }
+    }
+
+    /**
      * Get keystroke count for this lesson.
      *
      * @param int $lsnid

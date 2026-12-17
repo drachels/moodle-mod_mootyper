@@ -1,0 +1,47 @@
+The cat sat on the mat.
+/**/
+1 Short sentence
+/*dictation format=1*/
+<p>{POODLL:type="tta",speaker="Female",language="English(US)",format="text"}</p>
+<p>The cat sat on the mat period.<br>{POODLL:type="tta_end"}</p>
+/*/dictation*/
+/**/
+I like to read a good book at night.
+/**/
+2 Everyday sentence
+/*dictation format=1*/
+<p>{POODLL:type="tta",speaker="Female",language="English(US)",format="text"}</p>
+<p>I like to read a good book at night period.<br>{POODLL:type="tta_end"}</p>
+/*/dictation*/
+/**/
+We will meet at the park after lunch today.
+/**/
+3 Longer sentence
+/*dictation format=1*/
+<p>{POODLL:type="tta",speaker="Female",language="English(US)",format="text"}</p>
+<p>We will meet at the park after lunch today period.<br>{POODLL:type="tta_end"}</p>
+/*/dictation*/
+/**/
+Please bring your notebook, a pen, and a ruler to class.
+/**/
+4 Commas in a list
+/*dictation format=1*/
+<p>{POODLL:type="tta",speaker="Female",language="English(US)",format="text"}</p>
+<p>Please bring your notebook comma, a pen comma, and a ruler to class period.<br>{POODLL:type="tta_end"}</p>
+/*/dictation*/
+/**/
+Typing by ear helps you listen carefully and type without looking at the text.
+/**/
+5 Listen carefully
+/*dictation format=1*/
+<p>{POODLL:type="tta",speaker="Female",language="English(US)",format="text"}</p>
+<p>Typing by ear helps you listen carefully and type without looking at the text period.<br>{POODLL:type="tta_end"}</p>
+/*/dictation*/
+/**/
+Dictation practice builds two skills at once. You must listen closely to each word, and then type it accurately. Take your time, check your spelling, and remember to use capital letters and punctuation.
+/**/
+6 Short paragraph
+/*dictation format=1*/
+<p>{POODLL:type="tta",speaker="Female",language="English(US)",format="text"}</p>
+<p>Dictation practice builds two skills at once period. You must listen closely to each word comma, and then type it accurately period. Take your time comma, check your spelling comma, and remember to use capital letters and punctuation period.<br>{POODLL:type="tta_end"}</p>
+/*/dictation*/

@@ -35,8 +35,14 @@ final class catalog_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest();
 
-        $this->assertSame([catalog::STARTER_LAYOUT], array_values($DB->get_fieldset_select('mootyper_layouts', 'name', '1 = 1')));
-        $this->assertSame([catalog::STARTER_LESSON], array_values($DB->get_fieldset_select('mootyper_lessons', 'lessonname', '1 = 1')));
+        $this->assertSame(
+            [catalog::STARTER_LAYOUT],
+            array_values($DB->get_fieldset_select('mootyper_layouts', 'name', '1 = 1'))
+        );
+        $this->assertSame(
+            [catalog::STARTER_LESSON],
+            array_values($DB->get_fieldset_select('mootyper_lessons', 'lessonname', '1 = 1'))
+        );
 
         $available = catalog::get_available(true);
         $this->assertCount(count(catalog::get_lesson_files()) - 1, $available->newlessons);
@@ -91,7 +97,10 @@ final class catalog_test extends \advanced_testcase {
         $result = catalog::update_lesson($changed[catalog::STARTER_LESSON]->filename, $lessonid);
         $this->assertSame(1, $result->added);
         $this->assertSame(1, $result->updated);
-        $this->assertSame($exercises[0]->texttotype, $DB->get_field('mootyper_exercises', 'texttotype', ['id' => $exercises[0]->id]));
+        $this->assertSame(
+            $exercises[0]->texttotype,
+            $DB->get_field('mootyper_exercises', 'texttotype', ['id' => $exercises[0]->id])
+        );
         $this->assertSame([], catalog::get_available(true)->changedlessons);
     }
 

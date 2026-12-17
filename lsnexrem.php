@@ -81,7 +81,7 @@ $exes = lessons::get_exercises_by_lesson($lessonpo);
 // 20241231 Block of code to delete a lesson and all of the exercises in it.
 if ($lessonid) {
     $lessonid = (int)$lessonid;
-    if ((int)$mootyper->lesson !== $lessonid) {
+    if ((int)$lessonpo !== $lessonid) {
         throw new moodle_exception('invalidaccess', 'mootyper', '', null);
     }
     $lessonrecord = $DB->get_record('mootyper_lessons', ['id' => $lessonid], '*', IGNORE_MISSING);
@@ -101,6 +101,10 @@ if ($lessonid) {
             $webdir .= '&lesson=' . $fallbacklesson->id;
         }
         redirect($webdir);
+    }
+
+    if (!lessons::is_editable_by_me($USER->id, $cm->id, $lessonid)) {
+        throw new moodle_exception('invalidaccess', 'mootyper', '', null);
     }
 
     require_once($CFG->dirroot . '/mod/mootyper/lib.php');
@@ -179,6 +183,7 @@ if ($lessonid) {
             }
         }
         $DB->delete_records('mootyper_grades', ['exercise' => $exercise->id]);
+        \mod_mootyper\local\dictation::delete_files((int)$exercise->id);
     }
 
     // Delete exercises and then the lesson itself.
@@ -225,7 +230,10 @@ if ($lessonid) {
 if ($exerciseid) {
     $exerciseid = (int)$exerciseid;
     $targetexercise = $DB->get_record('mootyper_exercises', ['id' => $exerciseid], 'id,lesson', MUST_EXIST);
-    if ((int)$targetexercise->lesson !== (int)$mootyper->lesson) {
+    if (
+        (int)$targetexercise->lesson !== (int)$lessonpo
+        || !lessons::is_editable_by_me($USER->id, $cm->id, $targetexercise->lesson)
+    ) {
         throw new moodle_exception('invalidaccess', 'mootyper', '', null);
     }
     // 20241229 Get all the mootyper_grades that have this exercise listed no matter if it is passing or not.
@@ -233,6 +241,7 @@ if ($exerciseid) {
 
     // 20241229 Delete the exercise selected for deletion.
     $DB->delete_records('mootyper_exercises', (['id' => $exerciseid]));
+    \mod_mootyper\local\dictation::delete_files($exerciseid);
     // 20241229 Delete any mootyper_grades.
     $DB->delete_records('mootyper_grades', (['exercise' => $exerciseid]));
 

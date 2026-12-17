@@ -232,7 +232,7 @@ class catalog {
                 "lesson $insql",
                 $params,
                 'lesson, snumber, id',
-                'id, lesson, snumber, exercisename, texttotype'
+                'id, lesson, snumber, exercisename, texttotype, dictationdata, dictationdataformat'
             );
             foreach ($rs as $record) {
                 if (!isset($existing[$record->lesson][$record->snumber])) {
@@ -280,13 +280,20 @@ class catalog {
             } else if (
                 trim((string)$record->exercisename) !== $exercise->exercisename
                 || self::comparable_text((string)$record->texttotype) !== self::comparable_text($exercise->texttotype)
+                || dictation::differs($record, $exercise)
             ) {
                 $diff->updated++;
-                $diff->updates[] = (object)[
+                $update = (object)[
                     'id' => $record->id,
                     'exercisename' => $exercise->exercisename,
                     'texttotype' => $exercise->texttotype,
                 ];
+                if ($exercise->dictationdata !== null) {
+                    $update->dictationdata = $exercise->dictationdata;
+                    $update->dictationdataformat = $exercise->dictationdataformat;
+                    $update->files = $exercise->files;
+                }
+                $diff->updates[] = $update;
             }
         }
         return $diff;
@@ -308,10 +315,12 @@ class catalog {
      * Split a lesson file into its exercises.
      *
      * Exercises are separated by the four-character marker slash, star, star, slash, and each
-     * exercise text is followed by its name in the same way.
+     * exercise text is followed by its name in the same way. A dictation block may follow the name;
+     * see dictation::export_block().
      *
      * @param string $filename file name in mod/mootyper/lessons
-     * @return array of objects with snumber, exercisename and texttotype (line breaks stored as a literal \n)
+     * @return array of objects with snumber, exercisename, texttotype (line breaks stored as a literal \n),
+     *     dictationdata, dictationdataformat and files (file name => content)
      */
     public static function parse_lesson_file(string $filename): array {
         global $CFG;
@@ -326,10 +335,14 @@ class catalog {
             if ($text === '' && !isset($parts[$j + 1])) {
                 continue;
             }
+            $namepart = dictation::parse_name_part($parts[$j + 1] ?? '');
             $exercises[] = (object)[
                 'snumber' => $j / 2 + 1,
-                'exercisename' => isset($parts[$j + 1]) ? trim($parts[$j + 1]) : '',
+                'exercisename' => $namepart->exercisename,
                 'texttotype' => str_replace("\n", '\n', $text),
+                'dictationdata' => $namepart->dictationdata,
+                'dictationdataformat' => $namepart->dictationdataformat,
+                'files' => $namepart->files,
             ];
         }
         return $exercises;
@@ -353,8 +366,7 @@ class catalog {
             'editable' => 2,
         ]);
         foreach (self::parse_lesson_file($filename) as $exercise) {
-            $exercise->lesson = $lessonid;
-            $DB->insert_record('mootyper_exercises', $exercise, false);
+            self::insert_exercise($exercise, $lessonid);
         }
         self::clear_removed(self::TYPE_LESSON, $name);
         $transaction->allow_commit();
@@ -371,7 +383,12 @@ class catalog {
     public static function update_lesson(string $filename, int $lessonid): \stdClass {
         global $DB;
         $stored = [];
-        $records = $DB->get_records('mootyper_exercises', ['lesson' => $lessonid], 'snumber, id', 'id, snumber, exercisename, texttotype');
+        $records = $DB->get_records(
+            'mootyper_exercises',
+            ['lesson' => $lessonid],
+            'snumber, id',
+            'id, snumber, exercisename, texttotype, dictationdata, dictationdataformat'
+        );
         foreach ($records as $record) {
             if (!isset($stored[$record->snumber])) {
                 $stored[$record->snumber] = $record;
@@ -381,14 +398,35 @@ class catalog {
 
         $transaction = $DB->start_delegated_transaction();
         foreach ($diff->inserts as $exercise) {
-            $exercise->lesson = $lessonid;
-            $DB->insert_record('mootyper_exercises', $exercise, false);
+            self::insert_exercise($exercise, $lessonid);
         }
         foreach ($diff->updates as $update) {
+            $files = $update->files ?? null;
+            unset($update->files);
             $DB->update_record('mootyper_exercises', $update);
+            if ($files !== null) {
+                dictation::save_files((int)$update->id, $files);
+            }
         }
         $transaction->allow_commit();
         return (object)['added' => $diff->added, 'updated' => $diff->updated];
+    }
+
+    /**
+     * Add an exercise from a lesson file, with its dictation files.
+     *
+     * @param \stdClass $exercise from parse_lesson_file()
+     * @param int $lessonid
+     */
+    private static function insert_exercise(\stdClass $exercise, int $lessonid): void {
+        global $DB;
+        $files = $exercise->files;
+        unset($exercise->files);
+        $exercise->lesson = $lessonid;
+        $exerciseid = (int)$DB->insert_record('mootyper_exercises', $exercise);
+        if ($files) {
+            dictation::save_files($exerciseid, $files);
+        }
     }
 
     /**

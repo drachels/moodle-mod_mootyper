@@ -146,6 +146,45 @@ Moodle Versions
 20240524 MooTyper_1248r - Need new KB layout installation code when installing/upgrading MooTyper.
     2026120302 Fixed in v5.3.0 with MooTyper_994; this ticket was omitted from the release notes.
 20261202 MooTyper_1588 - Make dictation audio/video usable site-wide and portable.
+    2026120405 Uploaded dictation audio/video is now stored once per exercise for the whole
+        site (system context) instead of in each MooTyper activity, so every activity that
+        uses a lesson plays the same media. Files are still served through the activity's
+        pluginfile URL, and only for exercises of that activity's lesson (or to users with
+        mod/mootyper:aftersetup). Deleting a lesson or exercise deletes its media.
+        Upgrade step 2026120400 moves existing files to the site storage, keeping the most
+        recently changed copy when restores had duplicated them, and removes files of
+        exercises that no longer exist. On moodledev 70 copies became 11 files.
+        Files: classes/local/dictation.php (new), lib.php, eedit.php, lsnexrem.php,
+        db/upgrade.php, version.php.
+    2026120406 The lesson Export button (exercises.php) now includes each exercise's dictation
+        text and format, plus any uploaded media embedded as base64, in a
+        /*dictation format=N*/ ... /*/dictation*/ block after the exercise name. Exercises
+        without dictation export exactly as before. Import lesson / KB layout (lessons/*.txt)
+        reads the block and stores the media; a lesson file without dictation never removes
+        existing dictation when the lesson is updated. Lesson files that contain dictation
+        should not be imported into MooTyper 5.3.0 or older, which would put the block into
+        the exercise name. Verified by exporting and re-importing lessons 1566
+        (EN_Dictation_01_TTS) and 977 (EN - Dictation 1, ogg/webm uploads) with identical results.
+        Files: lsnexport.php, classes/local/catalog.php, classes/local/dictation.php.
+    2026120407 Backups now include the site-wide dictation media; restores put it into site
+        storage, reusing files already there, and still accept backups made with older
+        versions that kept the media in the activity. Added PHPUnit tests.
+        Files: backup/moodle2/backup_mootyper_stepslib.php,
+        backup/moodle2/restore_mootyper_stepslib.php, tests/local/dictation_test.php.
+    2026120501 Fixed exercise editing after the site-wide media change: draft preparation
+        now uses matching system storage contexts, while Tiny and its file picker retain
+        the activity context for permissions and filters. Previously every exercise edit
+        page failed with "Editor context [...] is not equal to passed context [1]".
+        Files: eedit.php, tests/behat/edit_exercise.feature.
+    2026121701 Fixed playback of restored RecordRTC audio/video (see also MooTyper_1532r).
+        Restored exams now point to the correct exercise ID. When the destination site
+        already has the lesson (lessons are matched site-wide by name, even when restoring
+        into a new course), the backup's dictation text and media now replace a differing
+        exercise dictation, which previously was silently kept. This affects every
+        activity using that lesson. PHPUnit verifies both recordings are restored
+        byte-for-byte, including over existing dictation. Restore the backup again after
+        applying the fix; if the backup lacks the recordings, make a fresh backup.
+        Files: backup/moodle2/restore_mootyper_stepslib.php, tests/local/dictation_test.php.
 20261203 MooTyper_1590 - Fix exercise deletion and renumbering.
     2026120301 Deleting an exercise could report "Undefined array key 1" after the
         deletion if a remaining exercise name contained no space. Renumber exercises in
@@ -153,6 +192,15 @@ Moodle Versions
         descriptive title text. Added regression tests for renumbering after the
         first, middle, or last exercise is deleted.
         Files: lsnexrem.php, classes/local/lessons.php, tests/local/lessons_test.php.
+    2026120502 Deletion now checks the selected lesson instead of requiring it to be
+        the activity's configured lesson. Teachers and admins can manage other lessons
+        from Export / edit exercises without "Invalid access". Both exercise and whole
+        lesson deletion enforce the lesson's edit policy. Corrected the shared course
+        edit check to compare the lesson's course with the course module's actual course,
+        and updated navigation/settings callers to pass course module IDs.
+        Files: lsnexrem.php, classes/local/lessons.php, lib.php, view.php,
+        tests/local/lessons_test.php, tests/behat/edit_exercise.feature,
+        tests/behat/behat_mod_mootyper.php.
 20261204 MooTyper_1591 - Arabic course error caused by Messaging Supercharger.
     2026120401 Opening the Saudi Arabia course in Arabic on moodledemo triggered "Too much data
         passed as arguments to js_call_amd" in local_messagingsupercharger/main.
@@ -186,7 +234,24 @@ Moodle Versions
         lessons and 13 tests, its goals and time limits, and continuous typing. Added a
         Dictation Exercises page and a new description; the old one was copied from the
         other activity.
-
+20261205 MooTyper_1593 - Feature Request - Need exercise move up or down tool button.
+    2026120503 Added up/down controls to Export / edit exercises for editable lessons.
+        Moves change the shared lesson order, renumber exercise titles and preserve
+        exercise IDs, content, media, grades and exam selections. A warning explains
+        that moves affect all activities using the lesson and may change learner progress.
+        Lesson editing lists and exports follow the new order. The lesson selector now
+        checks enrollment against the course ID rather than the course module ID.
+        Files: exercises.php, classes/local/lessons.php, lang/en/mootyper.php,
+        tests/local/lessons_test.php, tests/behat/edit_exercise.feature,
+        tests/behat/behat_mod_mootyper.php.
+    2026120503 Replaced the fixed move warning with a usage-aware message. It says moves
+        are safe when the lesson is unused, or used only by this activity with no results.
+        Otherwise it shows the result count or the number of activities sharing the lesson.
+        It links to Review or flush results only for activities where the teacher
+        can view grades. No flush button was added, so results the teacher does not
+        manage cannot be removed.
+        Files: exercises.php, classes/local/lessons.php, lang/en/mootyper.php,
+        tests/local/lessons_test.php, tests/behat/edit_exercise.feature.
 
 
 === 5.3.0 === (Build: 2026120100)

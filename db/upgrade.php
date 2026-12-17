@@ -524,6 +524,12 @@ function xmldb_mootyper_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026120100, 'mootyper');
     }
 
+    // MooTyper_1588: store dictation media once per exercise for the whole site instead of in each activity.
+    if ($oldversion < 2026120400) {
+        \mod_mootyper\local\dictation::move_to_site_storage();
+        upgrade_mod_savepoint(true, 2026120400, 'mootyper');
+    }
+
     // Upgrades never install lessons or layouts. Tell the admin when new ones are available to choose from.
     \mod_mootyper\local\catalog::output_upgrade_notice();
 

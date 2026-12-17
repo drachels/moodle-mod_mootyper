@@ -135,6 +135,7 @@ if (isset($param1) && get_string('fconfirm', 'mootyper') == $param1) {
     $DB->update_record('mootyper_exercises', $updr);
 
     // Move files from draft to the exercise filearea and rewrite pluginfile URLs.
+    // MooTyper_1588: files are stored site-wide so every activity using the lesson can play them.
     if ($newdictationitemid > 0) {
         $dictationeditoroptions = [
             'context' => $context,
@@ -155,7 +156,7 @@ if (isset($param1) && get_string('fconfirm', 'mootyper') == $param1) {
             $editorpostdata,
             'dictationdata',
             $dictationeditoroptions,
-            $context,
+            \mod_mootyper\local\dictation::get_storage_context(),
             'mod_mootyper',
             'dictationdata',
             $updr->id
@@ -341,11 +342,14 @@ $dictationeditoroptions = [
     'maxbytes' => $CFG->userquota,
 ];
 
+// Draft preparation uses the storage context; Tiny and its file picker keep the activity context.
+$dictationstoragecontext = \mod_mootyper\local\dictation::get_storage_context();
+$dictationfileoptions = array_replace($dictationeditoroptions, ['context' => $dictationstoragecontext]);
 $exercisetoedit = file_prepare_standard_editor(
     $exercisetoedit,
     'dictationdata',
-    $dictationeditoroptions,
-    $context,
+    $dictationfileoptions,
+    $dictationstoragecontext,
     'mod_mootyper',
     'dictationdata',
     $exercisetoedit->id

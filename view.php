@@ -567,7 +567,7 @@ if ($mootyper->lesson != null) {
         // 20200628 Added check to hide button if the lesson is NOT editable by current user.
         if (
             (has_capability('mod/mootyper:aftersetup', context_module::instance($cm->id)))
-            && (lessons::is_editable_by_me($USER->id, $mootyper->id, $lsnname->id))
+            && (lessons::is_editable_by_me($USER->id, $cm->id, $lsnname->id))
         ) {
             $jlnk6 = $CFG->wwwroot . "/mod/mootyper/mod_setup.php?n=" . $mootyper->id . "&e=1";
             echo '<a href="' . $jlnk6
@@ -673,8 +673,10 @@ if ($mootyper->lesson != null) {
         <?php // phpcs:ignore moodle.Commenting.MissingDocblock.File
         // JPV7 display helper: show furigana as ruby annotations above typing text.
         // Typing/scoring still uses base text only (rt/rp removed during normalization below).
-        if (empty($exercise->dictationdata) && !empty($isjapanesekeyboard)
-                && preg_match('/<\s*ruby\b|&lt;\s*ruby\b/i', $texttoenter)) {
+        if (
+            empty($exercise->dictationdata) && !empty($isjapanesekeyboard)
+            && preg_match('/<\s*ruby\b|&lt;\s*ruby\b/i', $texttoenter)
+        ) {
             $rubydisplay = str_replace('\\n', "\n", $texttoenter);
             $rubydisplay = html_entity_decode($rubydisplay, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $rubydisplay = str_replace(['<br>', '<br/>', '<br />'], "\n", $rubydisplay);
@@ -715,6 +717,7 @@ if ($mootyper->lesson != null) {
             $texttoenter
         );
         // Stored text uses JS-style escapes (\n, \\, ...) that json_encode would otherwise output literally.
+        // phpcs:disable moodle.Commenting.FileExpectedTags.CopyrightTagMissing, moodle.Commenting.FileExpectedTags.LicenseTagMissing
         $cleantext = preg_replace_callback(
             '/\\\\(\\\\|n|r|"|\')/',
             function ($m) {
@@ -723,6 +726,7 @@ if ($mootyper->lesson != null) {
             },
             $cleantext
         );
+        // phpcs:enable
         $cleantext = str_replace(["\r\n", "\n\r", "\r"], "\n", $cleantext);
         // Decode entities first so escaped ruby markup is normalized correctly.
         $cleantext = html_entity_decode($cleantext, ENT_QUOTES | ENT_HTML5, 'UTF-8');

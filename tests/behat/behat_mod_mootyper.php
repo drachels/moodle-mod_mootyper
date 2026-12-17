@@ -150,6 +150,94 @@ class behat_mod_mootyper extends behat_base {
     }
 
     /**
+     * Open the exercises for a selected lesson without changing the activity's configured lesson.
+     *
+     * @When /^I open the mootyper exercises for lesson "([^"]*)" from "([^"]*)"$/
+     * @param string $lessonname
+     * @param string $activityname
+     */
+    public function iopenthemootyperexercisesforlessonfrom(string $lessonname, string $activityname): void {
+        global $DB;
+
+        $mootyperid = $DB->get_field('mootyper', 'id', ['name' => $activityname], MUST_EXIST);
+        $cm = get_coursemodule_from_instance('mootyper', $mootyperid, 0, false, MUST_EXIST);
+        $lessonid = $DB->get_field('mootyper_lessons', 'id', ['lessonname' => $lessonname], MUST_EXIST);
+        $this->execute('behat_general::i_visit', [
+            new moodle_url('/mod/mootyper/exercises.php', ['id' => $cm->id, 'lesson' => $lessonid]),
+        ]);
+    }
+
+    /**
+     * Create an editable lesson with two exercises for an activity.
+     *
+     * @Given /^the mootyper "([^"]*)" has a lesson "([^"]*)" editable by "([^"]*)" with two exercises$/
+     * @param string $activityname
+     * @param string $lessonname
+     * @param string $username
+     */
+    public function themootyperhasaneditablelessonwithtwoexercises(
+        string $activityname,
+        string $lessonname,
+        string $username,
+    ): void {
+        global $DB;
+
+        $activity = $DB->get_record('mootyper', ['name' => $activityname], '*', MUST_EXIST);
+        $lessonid = $DB->insert_record('mootyper_lessons', (object)[
+            'lessonname' => $lessonname,
+            'authorid' => $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST),
+            'courseid' => $activity->course,
+            'visible' => 1,
+            'editable' => 2,
+        ]);
+        foreach ([['1 First', 'alpha'], ['2 Second', 'bravo']] as $index => [$name, $text]) {
+            $DB->insert_record('mootyper_exercises', (object)[
+                'lesson' => $lessonid,
+                'snumber' => $index + 1,
+                'exercisename' => $name,
+                'texttotype' => $text,
+            ]);
+        }
+    }
+
+    /**
+     * Attempt a forged move with the current browser session and verify that it is refused.
+     *
+     * @Then /^a forged move of lesson "([^"]*)" from "([^"]*)" is refused$/
+     * @param string $lessonname
+     * @param string $activityname
+     */
+    public function aforgedmoveisrefused(string $lessonname, string $activityname): void {
+        global $DB;
+
+        $activity = $DB->get_record('mootyper', ['name' => $activityname], '*', MUST_EXIST);
+        $cm = get_coursemodule_from_instance('mootyper', $activity->id, 0, false, MUST_EXIST);
+        $lessonid = $DB->get_field('mootyper_lessons', 'id', ['lessonname' => $lessonname], MUST_EXIST);
+        $exercises = array_values($DB->get_records('mootyper_exercises', ['lesson' => $lessonid], 'snumber, id'));
+        if (!preg_match('/"sesskey":"([^"]+)"/', $this->getSession()->getPage()->getContent(), $matches)) {
+            throw new \Exception('No session key found on the page.');
+        }
+        $driver = $this->getSession()->getDriver();
+        $driver->getClient()->request('POST', $this->locate_path('/mod/mootyper/exercises.php?id=' . $cm->id), [
+            'sesskey' => $matches[1],
+            'lesson' => $lessonid,
+            'moveexercise' => $exercises[0]->id,
+            'movedirection' => 'down',
+        ]);
+        if (
+            !$this->getSession()->getPage()->find('xpath', "//div[@data-rel='fatalerror']")
+            || !str_contains($this->getSession()->getPage()->getText(), get_string('invalidaccess', 'mootyper'))
+        ) {
+            throw new \Exception('The forged exercise move was not refused.');
+        }
+        $after = array_values($DB->get_records('mootyper_exercises', ['lesson' => $lessonid], 'snumber, id'));
+        if (array_column($after, 'id') !== array_column($exercises, 'id')) {
+            throw new \Exception('The forged exercise move changed the order.');
+        }
+        $this->getSession()->visit($this->locate_path('/mod/mootyper/view.php?id=' . $cm->id));
+    }
+
+    /**
      * Install a bundled lesson file, as an admin would on the Import lesson / KB layout page.
      *
      * @Given /^the bundled mootyper lesson "([^"]*)" is installed$/
@@ -175,7 +263,6 @@ class behat_mod_mootyper extends behat_base {
     }
 
     /**
-
      * Create a keyboard layout record without files and make a MooTyper use it.
      *
      * Having no files means a delete through klrem.php can never remove a real layout.

@@ -25,6 +25,7 @@
  */
 
 use mod_mootyper\event\course_exercises_viewed;
+use mod_mootyper\event\exercise_edited;
 use mod_mootyper\event\invalid_access_attempt;
 use mod_mootyper\local\lessons;
 
@@ -60,6 +61,30 @@ if (!(has_capability('mod/mootyper:aftersetup', $context))) {
 
 $mootyper = $DB->get_record('mootyper', ['id' => $cm->instance], '*', MUST_EXIST);
 $lessonpo = optional_param('lesson', 0, PARAM_INT);
+$direction = optional_param('movedirection', '', PARAM_ALPHA);
+if ($direction !== '') {
+    if (!data_submitted()) {
+        throw new moodle_exception('invalidaccess', 'mootyper');
+    }
+    require_sesskey();
+    $exerciseid = required_param('moveexercise', PARAM_INT);
+    if (!lessons::is_editable_by_me($USER->id, $id, $lessonpo)) {
+        throw new moodle_exception('invalidaccess', 'mootyper');
+    }
+    $exercise = $DB->get_record(
+        'mootyper_exercises',
+        ['id' => $exerciseid, 'lesson' => $lessonpo],
+        'id, exercisename',
+        MUST_EXIST
+    );
+    lessons::move_exercise((int)$lessonpo, $exerciseid, $direction);
+    exercise_edited::create([
+        'objectid' => $course->id,
+        'context' => $context,
+        'other' => ['lesson' => $lessonpo, 'exercise' => $exercise->exercisename],
+    ])->trigger();
+    redirect(new moodle_url('/mod/mootyper/exercises.php', ['id' => $id, 'lesson' => $lessonpo]));
+}
 
 // Trigger module exercise_viewed event.
 $params = [
@@ -92,7 +117,7 @@ echo '<div align="center" style="font-size:1em;
      -webkit-border-radius:16px;
      -moz-border-radius:16px;border-radius:16px;">';
 
-$lessons = lessons::get_mootyperlessons($USER->id, $id);
+$lessons = lessons::get_mootyperlessons($USER->id, $course->id);
 
 if ($lessonpo == 0 && count($lessons) > 0) {
     $lessonpo = $lessons[0]['id'];
@@ -117,7 +142,8 @@ echo '</select>';
 
 // Preload not editable by me message for the current user.
 $jlink = get_string('noteditablebyme', 'mootyper');
-if (lessons::is_editable_by_me($USER->id, $id, $lessonpo)) {
+$caneditlesson = lessons::is_editable_by_me($USER->id, $id, $lessonpo);
+if ($caneditlesson) {
     echo '<br>';
     echo '</form><br>';
     // Build a link with course id and lsn options to use when exporting the current Lesson.
@@ -167,22 +193,54 @@ if (lessons::is_editable_by_me($USER->id, $id, $lessonpo)) {
     echo '</form><br>';
 }
 
-// 20240120 Moved style1 and style2 to styles.css file.
-// Print header row for Lesson table currently being viewed.
-echo '<table><tr><td class="style1">' . get_string('ename', 'mootyper') . '</td>
-                 <td class="style1">' . s($lessons[$selectedlessonindex]['lessonname']) . '</td>
-                 <td class="style1">' . $jlink . '</td></tr>';
-
 // Print table row for each of the exercises in the lesson currently being viewed.
 $exercises = $DB->get_records(
     "mootyper_exercises",
     ['lesson' => $lessonpo],
-    '',
+    'snumber ASC, id ASC',
     'id, exercisename, texttotype, lesson, snumber, dictationdata, dictationdataformat'
 );
-// 20230110 PostgreSQL gets sloppy with the order, but this seems to fix it.
-sort($exercises);
-foreach ($exercises as $ex) {
+$exercises = array_values($exercises);
+if ($caneditlesson && count($exercises) > 1) {
+    $usage = lessons::get_lesson_usage((int)$lessonpo);
+    $onlythis = count($usage) === 1 && (int)reset($usage)->cmid === (int)$cm->id;
+    $withresults = array_filter($usage, static fn($activity) => $activity->results > 0);
+    if (!$usage) {
+        $ordermessage = get_string('exerciseordersafeunused', 'mootyper');
+    } else if ($onlythis && !$withresults) {
+        $ordermessage = get_string('exerciseordersafeonly', 'mootyper');
+    } else if ($onlythis) {
+        $ordermessage = get_string('exerciseorderresults', 'mootyper', reset($usage)->results);
+    } else {
+        $ordermessage = get_string('exerciseordershared', 'mootyper', (object)[
+            'count' => count($usage),
+            'withresults' => count($withresults),
+        ]);
+    }
+    $resultlinks = [];
+    foreach ($withresults as $activity) {
+        $activitycontext = context_module::instance($activity->cmid);
+        if (has_capability('mod/mootyper:viewgrades', $activitycontext)) {
+            $resultlinks[] = html_writer::tag('li', html_writer::link(
+                new moodle_url('/mod/mootyper/gview.php', ['id' => $activity->cmid]),
+                get_string('exerciseorderreviewresults', 'mootyper', (object)[
+                    'name' => format_string($activity->name, true, ['context' => $activitycontext]),
+                    'results' => $activity->results,
+                ])
+            ));
+        }
+    }
+    if ($resultlinks) {
+        $ordermessage .= html_writer::tag('ul', implode('', $resultlinks), ['class' => 'mb-0']);
+    }
+    $safe = !$withresults && (!$usage || $onlythis);
+    echo $OUTPUT->notification($ordermessage, $safe ? 'info' : 'warning', false);
+}
+// Print header row for the selected lesson.
+echo '<table><tr><td class="style1">' . get_string('ename', 'mootyper') . '</td>
+                 <td class="style1">' . s($lessons[$selectedlessonindex]['lessonname']) . '</td>
+                 <td class="style1">' . $jlink . '</td></tr>';
+foreach ($exercises as $index => $ex) {
     // 20210326 Shorten displayed exercisename as well as text to type.
     $strtocut = $ex->texttotype;
     if (core_text::strlen($strtocut) > 65) {
@@ -252,8 +310,32 @@ foreach ($exercises as $ex) {
     }
 
     // If the user can edit or delete this lesson and its exercises, then add edit and delete tools.
-    if (lessons::is_editable_by_me($USER->id, $id, $lessonpo)) {
+    if ($caneditlesson) {
         echo $jlink2 . ' | ' . $jlink1;
+        if (count($exercises) > 1) {
+            echo html_writer::start_tag('form', [
+                'method' => 'post',
+                'action' => (new moodle_url('/mod/mootyper/exercises.php', ['id' => $id]))->out(false),
+                'class' => 'd-inline-block',
+            ]);
+            echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+            echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'lesson', 'value' => $lessonpo]);
+            echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'moveexercise', 'value' => $ex->id]);
+            foreach (['up' => $index > 0, 'down' => $index < count($exercises) - 1] as $move => $available) {
+                if ($available) {
+                    $label = get_string('moveexercise' . $move, 'mootyper', $ex->exercisename);
+                    echo html_writer::tag('button', $OUTPUT->pix_icon('t/' . $move, ''), [
+                        'type' => 'submit',
+                        'name' => 'movedirection',
+                        'value' => $move,
+                        'class' => 'btn btn-link p-1',
+                        'aria-label' => $label,
+                        'title' => $label,
+                    ]);
+                }
+            }
+            echo html_writer::end_tag('form');
+        }
     }
 
     echo '</td>';
@@ -353,7 +435,7 @@ echo ' ' . html_writer::link($exporturl, get_string('export', 'mootyper') . ' - 
     'style' => 'border-radius: 8px',
 ]);
 
-if (lessons::is_editable_by_me($USER->id, $id, $lessonpo)) {
+if ($caneditlesson) {
     // 20200613 Added a, Delete all from, this lesson button.
     $selectedlessonname = $lessons[$selectedlessonindex]['lessonname'];
     $deleteconfirm = json_encode(

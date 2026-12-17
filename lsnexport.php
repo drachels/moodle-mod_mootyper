@@ -26,6 +26,7 @@
  */
 
 use mod_mootyper\event\lesson_exported;
+use mod_mootyper\local\dictation;
 
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
@@ -60,51 +61,32 @@ if (get_config('mod_mootyper', 'lesson_export_filename')) {
 }
 $filename .= '.txt';
 
-$delimiter = " ";
 header('Content-Type: text/plain;charset=utf-8');
 header('Content-Disposition: attachement; filename="' . $filename . '";');
 header("Pragma: no-cache");
 header("Expires: 0");
 $f = fopen('php://output', 'w');
 
-// Find out how many exercises are in the lesson we are exporting.
-$sqlc = "SELECT COUNT(mte.texttotype)
-        FROM {mootyper_lessons} mtl
-        LEFT JOIN {mootyper_exercises} mte
-        ON mte.lesson =  mtl.id
-        WHERE mtl.id = :lessonid";
-// 20200613 Changed $sqlc to use $params.
-$count = $DB->count_records_sql($sqlc, $params);
-// Added mte.id so exercises CAN be duplicates without getting debug message in output file.
-$sql = "SELECT mte.id, mte.texttotype, mte.exercisename
-        FROM {mootyper_lessons} mtl
-        LEFT JOIN {mootyper_exercises} mte
-        ON mte.lesson =  mtl.id
-        WHERE mtl.id = :lessonid";
-
-// 20200613 Changed $sql to use $params.
-if ($exercise = $DB->get_records_sql($sql, $params)) {
-    foreach ($exercise as $txt) {
-        // Decrement the exercise count so we know when to NOT include
-        // a new exercise indicator.
-        --$count;
-        if ($count > 0) {
-            // Write out the next exercise and exercise name with a break indicator.
-            $field1 = [$txt->texttotype . chr(10) . '/**/' . chr(10)];
-            $field2 = [$txt->exercisename . chr(10) . '/**/' . chr(10)];
-        } else {
-            // Write out last exercise with with a break indicator follwed by the exercise name
-            // and no break indicator after it.
-            $field1 = [$txt->texttotype . chr(10) . '/**/' . chr(10)];
-            $field2 = [$txt->exercisename . chr(10)];
-        }
-        // Place the texttotyper followed by the exercise name in our file $f.
-        fwrite($f, implode(" ", $field1));
-        fwrite($f, implode(" ", $field2));
+// Exercises are written in order as text, a break indicator, then the name, with a break indicator
+// between exercises. MooTyper_1588: an exercise with dictation adds a dictation block after its name,
+// including any uploaded media as base64.
+$exercises = $DB->get_records(
+    'mootyper_exercises',
+    ['lesson' => $lsn],
+    'snumber, id',
+    'id, texttotype, exercisename, dictationdata, dictationdataformat'
+);
+$entries = [];
+foreach ($exercises as $exercise) {
+    $entry = $exercise->texttotype . chr(10) . '/**/' . chr(10) . $exercise->exercisename . chr(10);
+    $block = dictation::export_block($exercise);
+    if ($block !== '') {
+        $entry .= $block . chr(10);
     }
-    // Close download our file then close it.
-    fclose($f);
+    $entries[] = $entry;
 }
+fwrite($f, implode('/**/' . chr(10), $entries));
+fclose($f);
 
 // Trigger lesson_export event.
 $params = [

@@ -238,8 +238,9 @@ class backup_mootyper_activity_structure_step extends backup_activity_structure_
         // Define file annotations.
         // These file areas don't have an itemid.
         $mootyper->annotate_files('mod_mootyper', 'intro', null);
-        // 20260825 Dictation media files are stored per exercise id in the activity context.
-        $exercise->annotate_files('mod_mootyper', 'dictationdata', 'id');
+        // 20260825 Dictation media files are stored per exercise id.
+        // MooTyper_1588: they are stored site-wide (system context) so all activities using a lesson share them.
+        $exercise->annotate_files('mod_mootyper', 'dictationdata', 'id', \context_system::instance()->id);
 
         // Return the root element (mootyper), wrapped into standard activity structure.
         return $this->prepare_activity_structure($mootyper);

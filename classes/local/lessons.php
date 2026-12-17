@@ -116,25 +116,21 @@ class lessons {
      * Check if current user can edit.
      *
      * @param int $usr
-     * @param int $id
+     * @param int $id course module ID
      * @param int $lsn
      * @return boolean
      */
     public static function is_editable_by_me($usr, $id, $lsn) {
         global $DB;
-        $lesson = $DB->get_record('mootyper_lessons', ['id' => $lsn]);
-        if (is_null($lesson->courseid)) {
-            $crs = 0;
-        } else {
-            $crs = $lesson->courseid;
-        }
+        $lesson = $DB->get_record('mootyper_lessons', ['id' => $lsn], '*', MUST_EXIST);
+        $cm = get_coursemodule_from_id('mootyper', $id, 0, false, MUST_EXIST);
 
         if (
             ($lesson->editable == 0)
-            // 20200625 Fix for ticket MooTyper_548. When editable is 1, changed second $id to $crs.
-            || (($lesson->editable == 1) && (self::is_user_enrolled($usr, $id)) && ($crs == $lesson->courseid))
+            || (($lesson->editable == 1) && self::is_user_enrolled($usr, $cm->course)
+                && ((int)$cm->course === (int)$lesson->courseid))
             || (($lesson->editable == 2) && ($lesson->authorid == $usr))
-            || (self::can_view_edit_all($usr, $crs))
+            || (self::can_view_edit_all($usr, $cm->course))
         ) {
             return true;
         } else {
@@ -152,7 +148,7 @@ class lessons {
         global $DB;
         $params = ['less' => $less];
         $lessonpo = [];
-        $sql = "SELECT * FROM {mootyper_exercises} WHERE lesson = :less";
+        $sql = "SELECT * FROM {mootyper_exercises} WHERE lesson = :less ORDER BY snumber, id";
         if ($exercises = $DB->get_records_sql($sql, $params)) {
             foreach ($exercises as $ex) {
                 $exestoreturn = [];
@@ -166,14 +162,15 @@ class lessons {
     }
 
     /**
-     * Renumber remaining exercises after a deletion, preserving their title text and order.
+     * Renumber exercises, preserving their title text and order.
      *
      * @param int $lessonid
+     * @param array|null $exercises exercises in the desired order, or null to use the current sequence
      */
-    public static function renumber_exercises(int $lessonid): void {
+    public static function renumber_exercises(int $lessonid, ?array $exercises = null): void {
         global $DB;
 
-        $exercises = $DB->get_records('mootyper_exercises', ['lesson' => $lessonid], 'snumber ASC, id ASC');
+        $exercises = $exercises ?? $DB->get_records('mootyper_exercises', ['lesson' => $lessonid], 'snumber ASC, id ASC');
         $count = 0;
         foreach ($exercises as $exercise) {
             $count++;
@@ -183,9 +180,79 @@ class lessons {
             $DB->update_record('mootyper_exercises', (object)[
                 'id' => $exercise->id,
                 'snumber' => $count,
-                'exercisename' => str_replace('\n', "&#10;", $name),
+                'exercisename' => $name,
             ]);
         }
+    }
+
+    /**
+     * Move an exercise one position within its lesson.
+     *
+     * @param int $lessonid
+     * @param int $exerciseid
+     * @param string $direction up or down
+     */
+    public static function move_exercise(int $lessonid, int $exerciseid, string $direction): void {
+        global $DB;
+
+        if (!in_array($direction, ['up', 'down'], true)) {
+            throw new \moodle_exception('invalidaccess', 'mootyper');
+        }
+
+        $factory = \core\lock\lock_config::get_lock_factory('mod_mootyper');
+        $lock = $factory->get_lock('mod_mootyper_lesson_order_' . $lessonid, 10);
+        if (!$lock) {
+            throw new \moodle_exception('exerciseorderlocked', 'mootyper');
+        }
+        try {
+            $exercises = array_values($DB->get_records(
+                'mootyper_exercises',
+                ['lesson' => $lessonid],
+                'snumber ASC, id ASC'
+            ));
+            $index = array_search($exerciseid, array_map(static fn($exercise) => (int)$exercise->id, $exercises), true);
+            if ($index === false) {
+                throw new \moodle_exception('invalidaccess', 'mootyper');
+            }
+            $otherindex = $index + ($direction === 'up' ? -1 : 1);
+            if (!isset($exercises[$otherindex])) {
+                throw new \moodle_exception($direction === 'up' ? 'listcantmoveup' : 'listcantmovedown', 'error');
+            }
+
+            [$exercises[$index], $exercises[$otherindex]] = [$exercises[$otherindex], $exercises[$index]];
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                self::renumber_exercises($lessonid, $exercises);
+                $transaction->allow_commit();
+            } catch (\Throwable $exception) {
+                $transaction->rollback($exception);
+            }
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Get the MooTyper activities using a lesson and how many results each has.
+     *
+     * @param int $lessonid
+     * @return \stdClass[] Records with id, name, course, cmid and results, keyed by MooTyper ID.
+     */
+    public static function get_lesson_usage(int $lessonid): array {
+        global $DB;
+
+        $sql = "SELECT m.id, m.name, m.course, cm.id AS cmid,
+                       (SELECT COUNT(1) FROM {mootyper_grades} g WHERE g.mootyper = m.id) AS results
+                  FROM {mootyper} m
+                  JOIN {modules} md ON md.name = :modname
+                  JOIN {course_modules} cm ON cm.module = md.id AND cm.instance = m.id AND cm.deletioninprogress = 0
+                 WHERE m.lesson = :lessonid
+              ORDER BY m.course, m.id";
+        $usage = $DB->get_records_sql($sql, ['modname' => 'mootyper', 'lessonid' => $lessonid]);
+        foreach ($usage as $activity) {
+            $activity->results = (int)$activity->results;
+        }
+        return $usage;
     }
 
     /**

@@ -47,13 +47,6 @@ class restore_mootyper_activity_structure_step extends restore_activity_structur
      */
     protected $newmootyperdata;
     /**
-     * @var stdClass data Can only be inserted after the MooTyper activity
-     * data is stored and we know the exercise, lesson, and layout id. Therefore,
-     * process_mootyper sets this, and then inform_new_usage_id saves it.
-     */
-    protected $newexercisedata;
-
-    /**
      * Define the structure of the restore workflow.
      *
      * @return restore_path_element $structure
@@ -165,7 +158,6 @@ class restore_mootyper_activity_structure_step extends restore_activity_structur
         global $DB;
         $data = (object)$data;
         $newmootyper = $this->newmootyperdata;
-        $newexercisedata = $this->newexercisedata;
         $lesson = $DB->get_record('mootyper_lessons', ['lessonname' => $data->lessonname]);
         if (!$lesson) {
             $oldid = $data->id;
@@ -189,43 +181,28 @@ class restore_mootyper_activity_structure_step extends restore_activity_structur
         $data = (object)$data;
         $oldid = $data->id;
 
-        // Get the current copy of the mootyper activity.
         $newmootyper = $this->newmootyperdata;
-        $this->newexercisedata = $data;
-        $newexercisedata = $this->newexercisedata;
-
-        // If there are any exercises for this lesson, go ahead and process them.
-        // Should only find a maximum of one exercise.
-        if ($exercises = $DB->get_records('mootyper_exercises', ['lesson' => $newmootyper->lesson, 'snumber' => $data->snumber])) {
-            // Make sure we are using the right exercise.
-            foreach ($exercises as $exercise) {
-                if (
-                    ($exercise->texttotype = $data->texttotype)
-                    && ($exercise->exercisename = $data->exercisename)
-                    && ($exercise->lesson = $newmootyper->lesson)
-                    && ($exercise->snumber = $data->snumber)
-                ) {
-                    $newexercisedata->id = $exercise->id;
-                    $this->set_mapping('mootyper_exercise', $oldid, $exercise->id, true);
-                    // 20241020 Modified and changed to double equal signs.
-                    // If this mootyper is an exam, update the exam exerciseid in the mootyper.
-                    if (($newmootyper->isexam == 1) && ($newmootyper->exercise == $oldid)) {
-                        ($newmootyper->exercise = $exercise->id);
-                    }
-                }
+        $data->lesson = $newmootyper->lesson;
+        $exercise = $DB->get_record('mootyper_exercises', ['lesson' => $data->lesson, 'snumber' => $data->snumber]);
+        if ($exercise) {
+            $newitemid = $exercise->id;
+            // The backup's dictation replaces the site-wide copy, which every activity using this lesson shares.
+            // Its old media is removed so after_execute() restores the backed-up files in its place.
+            if (($data->dictationdata ?? '') !== '' && $exercise->dictationdata !== $data->dictationdata) {
+                $DB->update_record('mootyper_exercises', (object)[
+                    'id' => $newitemid,
+                    'dictationdata' => $data->dictationdata,
+                    'dictationdataformat' => $data->dictationdataformat,
+                ]);
+                \mod_mootyper\local\dictation::delete_files($newitemid);
             }
         } else {
-            // This exercise is not in the database so add it.
-            // Process data to get the ID.
-            $data->mootyper = $this->get_new_parentid('mootyper'); // Fixed. Was using lesson which was wrong.
-
-            // Insert new lesson ID into our current data.
-            $data->lesson = $newmootyper->lesson;
-
             $newitemid = $DB->insert_record('mootyper_exercises', $data);
+        }
 
-            $this->set_mapping('mootyper_exercise', $oldid, $newitemid, true);
-            $data->id = $newitemid;
+        $this->set_mapping('mootyper_exercise', $oldid, $newitemid, true);
+        if ($newmootyper->isexam == 1 && $this->currentattemptdata->exercise == $oldid) {
+            $newmootyper->exercise = $newitemid;
         }
     }
 
@@ -260,6 +237,24 @@ class restore_mootyper_activity_structure_step extends restore_activity_structur
         $this->add_related_files('mod_mootyper', 'intro', null);
         $this->add_related_files('mod_mootyper', 'introattachment', null);
         // 20260825 Restore per-exercise dictation media using the exercise id mapping.
+        // Backups made before MooTyper_1588 keep the media in the activity context.
         $this->add_related_files('mod_mootyper', 'dictationdata', 'mootyper_exercise');
+        // MooTyper_1588: newer backups keep it in the system context. Existing site files are kept.
+        $results = restore_dbops::send_files_to_pool(
+            $this->get_basepath(),
+            $this->get_restoreid(),
+            'mod_mootyper',
+            'dictationdata',
+            $this->task->get_old_system_contextid(),
+            $this->task->get_userid(),
+            'mootyper_exercise',
+            null,
+            \mod_mootyper\local\dictation::get_storage_context()->id,
+            true // Exercise mappings record the activity context, not the system context of these files.
+        );
+        foreach ($results as $result) {
+            $this->log($result->message, $result->level);
+        }
+        \mod_mootyper\local\dictation::move_to_site_storage($this->task->get_contextid());
     }
 }

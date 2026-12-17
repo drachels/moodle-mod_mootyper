@@ -24,12 +24,14 @@
 
 require_once(dirname(__DIR__, 3) . '/config.php');
 require_login($course, true, $cm);
+// phpcs:disable moodle.Commenting.MissingDocblock.File
 
 // Each key is [id, unshifted, shifted, unused, width, home-row finger].
 // Each row lists the main keys, then the keypad keys to their right.
 $usenglishpadrows = [
     [
         [
+            // phpcs:ignore moodle.Strings.ForbiddenStrings.Found
             ['backquote', '`', '~'], ['1', '1', '!'], ['2', '2', '@'], ['3', '3', '#'],
             ['4', '4', '$'], ['5', '5', '%'], ['6', '6', '^'], ['7', '7', '&'],
             ['8', '8', '*'], ['9', '9', '('], ['0', '0', ')'], ['minus', '-', '_'],

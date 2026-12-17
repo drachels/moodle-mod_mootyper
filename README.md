@@ -113,6 +113,12 @@ files does not add them back unless you choose to.
 
 6. NEW IN THIS RELEASE
 
+Restoring a MooTyper activity restores its backed-up dictation audio and video
+with the exercise. Lessons are shared site-wide, so if the destination site
+already has the lesson, the backup's dictation text and media replace that
+exercise's dictation for every activity using the lesson. If a backup does not
+contain the recordings, make a fresh backup from the original activity.
+
 Deleting an exercise renumbers the remaining exercises in lesson order. Exercise
 titles may be numbers only or include descriptive text; renumbering preserves
 descriptive text, including titles without an existing number prefix.

@@ -1087,7 +1087,15 @@ function mootyper_pluginfile($course, $cm, $context, $filearea, array $args, $fo
     }
 
     $exerciseid = (int)array_shift($args);
-    if (empty($exerciseid) || !$DB->record_exists('mootyper_exercises', ['id' => $exerciseid])) {
+    $exercise = $exerciseid ? $DB->get_record('mootyper_exercises', ['id' => $exerciseid], 'id, lesson') : false;
+    if (!$exercise) {
+        send_file_not_found();
+    }
+
+    // MooTyper_1588: media is stored once per exercise for the whole site and linked through the viewing
+    // activity. Students may only get media of their activity's lesson; teachers preview any lesson.
+    $lessonid = $DB->get_field('mootyper', 'lesson', ['id' => $cm->instance]);
+    if ((int)$exercise->lesson !== (int)$lessonid && !has_capability('mod/mootyper:aftersetup', $context)) {
         send_file_not_found();
     }
 
@@ -1101,9 +1109,8 @@ function mootyper_pluginfile($course, $cm, $context, $filearea, array $args, $fo
         $filepath .= implode('/', $args) . '/';
     }
 
-    $fs = get_file_storage();
-    $file = $fs->get_file($context->id, 'mod_mootyper', $filearea, $exerciseid, $filepath, $filename);
-    if (!$file || $file->is_directory()) {
+    $file = \mod_mootyper\local\dictation::get_file($exerciseid, $filepath, $filename);
+    if (!$file) {
         send_file_not_found();
     }
 
@@ -1285,7 +1292,7 @@ function mootyper_extend_settings_navigation(settings_navigation $settingsnav, n
         $lesson = $DB->get_record('mootyper_lessons', ['id' => $mootyper->lesson], '*');
         // 20200627 Modified to show link only if user can edit the current lesson.
         if ($lesson) {
-            if (lessons::is_editable_by_me($USER->id, $mootyper->id, $lesson->id)) {
+            if (lessons::is_editable_by_me($USER->id, $cm->id, $lesson->id)) {
                 $link = new moodle_url('/mod/mootyper/exercises.php', ['id' => $cm->id, 'lesson' => $mootyper->lesson]);
                 $linkname = get_string('editexercises', 'mootyper');
                 $icon = new pix_icon('icon', '', 'mootyper', ['class' => 'icon']);

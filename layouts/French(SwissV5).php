@@ -24,6 +24,7 @@
 
 require_once(dirname(__DIR__, 3) . '/config.php');
 require_login($course, true, $cm);
+// phpcs:disable moodle.Commenting.MissingDocblock.File
 
 $swissfrenchrows = [
     [
@@ -31,6 +32,7 @@ $swissfrenchrows = [
         ['3', '3', '*', '#'], ['4', '4', 'ç'], ['5', '5', '%'],
         ['6', '6', '&', '¬'], ['7', '7', '/', '|'], ['8', '8', '(', '¢'],
         ['9', '9', ')'], ['0', '0', '='], ['apostrophe', "'", '?', '´'],
+        // phpcs:ignore moodle.Strings.ForbiddenStrings.Found
         ['pow', '^', '`', '~'], ['backspace', 'Backspace', '', '', 95],
     ],
     [

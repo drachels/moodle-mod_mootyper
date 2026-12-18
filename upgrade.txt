@@ -142,7 +142,7 @@ GitHub # | GitHub issue title | MooTyper ticket | Upgrade status | Notes
 
 Moodle Versions
 ===============
-=== 5.3.1 === pending
+=== 5.3.1 === 2026121800
 20240524 MooTyper_1248r - Need new KB layout installation code when installing/upgrading MooTyper.
     2026120302 Fixed in v5.3.0 with MooTyper_994; this ticket was omitted from the release notes.
 20261202 MooTyper_1588 - Make dictation audio/video usable site-wide and portable.
